@@ -5,6 +5,7 @@ import "./components/components.css";
 import "./components/map/map.css";
 import { MapMarker, MapView } from "./components/map/map";
 import { SearchImage } from "./components/search-image";
+import { Flashcard } from "@/components/Flashcard";
 
 /**
  * @openuidev/intelligent-ui-library (the components and @functions a model
@@ -12,7 +13,7 @@ import { SearchImage } from "./components/search-image";
  * street map, and copying to the clipboard.
  */
 export const library = intelligentUiLibrary.extend({
-  components: { add: [SearchImage, MapView, MapMarker] },
+  components: { add: [SearchImage, MapView, MapMarker], override: [Flashcard] },
   actions: { add: actions },
 });
 
