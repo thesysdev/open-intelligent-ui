@@ -1,5 +1,6 @@
 "use client";
 
+import "@/lib/components/math-inline";
 import "./gallery.css";
 
 import { Renderer, type ActionEvent, type OpenUIError } from "@openuidev/react-lang";

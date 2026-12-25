@@ -175,7 +175,77 @@ export function repairProgram(program: string): string {
   out = repairSegmentedControl(out, codeMask(out));
   out = repairColumnAggregates(out, codeMask(out));
   out = repairArrayCalls(out, codeMask(out));
+  out = repairMathStrings(out, codeMask(out));
   return repairStateRefs(out, codeMask(out));
+}
+
+/**
+ * `Math("\frac{b^3}{3}")` — OpenUI Lang double-quoted strings are JSON, so a
+ * lone backslash starts an escape (`\f` is a form feed, `\n` a newline) and the
+ * LaTeX reaches KaTeX mangled; single-quoted strings drop it too. Inside a
+ * Math(...) string literal every backslash that is not already doubled is a
+ * LaTeX command, so double it. Already-correct `\\frac` is left alone.
+ */
+function escapeTexLiteral(literal: string): string | null {
+  const quote = literal[0];
+  if ((quote !== '"' && quote !== "'") || literal.length < 2 || literal[literal.length - 1] !== quote) {
+    return null;
+  }
+  const inner = literal.slice(1, -1);
+  let out = "";
+  for (let i = 0; i < inner.length; i++) {
+    const char = inner[i]!;
+    if (char === quote) return null;
+    if (char !== "\\") {
+      out += char;
+      continue;
+    }
+    const next = inner[i + 1];
+    if (next === undefined) {
+      out += "\\\\";
+      continue;
+    }
+    if (next === "\\") {
+      out += "\\\\";
+      i += 1;
+      continue;
+    }
+    if (next === quote) {
+      out += `\\${quote}`;
+      i += 1;
+      continue;
+    }
+    out += `\\\\${next}`;
+    i += 1;
+  }
+  return `${quote}${out}${quote}`;
+}
+
+function repairMathStrings(src: string, mask: boolean[]): string {
+  const callRe = /\bMath\(/g;
+  let out = "";
+  let last = 0;
+  let match: RegExpExecArray | null;
+  while ((match = callRe.exec(src)) !== null) {
+    if (!mask[match.index]) continue;
+    if (isIdentChar(src[match.index - 1]) || src[match.index - 1] === ".") continue;
+    const open = match.index + match[0].length - 1;
+    const call = callSpan(src, mask, open);
+    if (!call || call.args.length === 0) continue;
+    const rawArg = call.args[0]!;
+    const trimmed = rawArg.trim();
+    const repaired = escapeTexLiteral(trimmed);
+    if (!repaired || repaired === trimmed) continue;
+    const offset = rawArg.indexOf(trimmed);
+    const leading = rawArg.slice(0, offset);
+    const trailing = rawArg.slice(offset + trimmed.length);
+    const argStart = open + 1;
+    const argEnd = argStart + rawArg.length;
+    out += src.slice(last, argStart) + leading + repaired + trailing;
+    last = argEnd;
+    callRe.lastIndex = call.close + 1;
+  }
+  return out + src.slice(last);
 }
 
 /**

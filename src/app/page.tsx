@@ -1,4 +1,5 @@
 "use client";
+import "@/lib/components/math-inline";
 import "@/lib/devtools";
 import "@openuidev/react-ui/styles/index.css";
 
@@ -9,7 +10,6 @@ import {
   IconButton,
   Input,
   openAIConversationMessageFormat,
-  openAIResponsesAdapter,
   Select,
   SelectContent,
   SelectItem,
@@ -40,6 +40,7 @@ import { AttachmentUserMessage } from "@/lib/components/attachment-user-message"
 import { RepairedAssistantMessage } from "@/lib/components/assistant-message";
 import { FileComposer } from "@/lib/components/file-composer";
 import { webUrl } from "@/lib/components/style";
+import { WorkingStatus } from "@/lib/components/working-status";
 import { library } from "@/lib/library";
 import {
   isHttpUrl,
@@ -53,6 +54,8 @@ import {
 } from "@/lib/model-config";
 import { isValidModelId } from "@/lib/model-id";
 import { modelFetch, readModelConfig, writeModelConfig } from "@/lib/model-settings";
+import { createReasoningStreamAdapter, tagResponseThread } from "@/lib/reasoning-adapter";
+import { reasoning } from "@/lib/reasoning-store";
 import { ThemeProvider } from "@openuidev/intelligent-ui-library";
 
 // The chat opens @OpenUrl with a plain window.open of whatever URL the model wrote, and on
@@ -79,13 +82,33 @@ const starters = [
   { displayText: "Jam in a drum lab", prompt: "Make a drum lab I can play: a 16-step sequencer with tempo, swing and a few performance pads", icon: <Drum size={16} /> },
 ];
 
-const llm = fetchLLM({
+const baseLlm = fetchLLM({
   url: withBase("/api/chat"),
-  streamAdapter: openAIResponsesAdapter(),
+  streamAdapter: createReasoningStreamAdapter(),
   messageFormat: openAIConversationMessageFormat,
   // Adds the model chosen in Settings to each request; absent means the server default.
   fetch: modelFetch,
 });
+
+// Wraps the transport so each run's streamed reasoning is attributed to its
+// thread (shown live in the Working indicator and folded into the answer's
+// thinking block), and so the reasoning state resets on every new send.
+const llm = {
+  ...baseLlm,
+  async send(params: Parameters<typeof baseLlm.send>[0]) {
+    reasoning.begin(params.threadId);
+    let response: Response;
+    try {
+      response = await baseLlm.send(params);
+    } catch (error) {
+      reasoning.finish(params.threadId);
+      throw error;
+    }
+    if (response.ok && response.body) tagResponseThread(response, params.threadId);
+    else reasoning.finish(params.threadId);
+    return response;
+  },
+};
 
 // Threads and messages persist in localStorage (created once, on the client).
 const storage = typeof window === "undefined" ? undefined : localChatStorage();
@@ -456,6 +479,7 @@ export default function Home() {
           <SaveMessages />
           {/* Replaces the built-in composer: same look, plus an attach-file button. */}
           <AgentInterface.Composer>
+            <WorkingStatus />
             <FileComposer />
           </AgentInterface.Composer>
           <AgentInterface.SidebarFooter>

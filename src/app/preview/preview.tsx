@@ -1,5 +1,6 @@
 "use client";
 
+import "@/lib/components/math-inline";
 import { Renderer, type ActionEvent, type OpenUIError } from "@openuidev/react-lang";
 import { useCallback, useEffect, useState } from "react";
 import { runLibraryAction } from "@/lib/actions";

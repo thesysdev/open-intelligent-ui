@@ -1,4 +1,5 @@
 "use client";
+import "@/lib/components/math-inline";
 import "@/lib/devtools";
 import "@openuidev/react-ui/styles/index.css";
 
