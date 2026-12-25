@@ -155,13 +155,28 @@ function toChatMessages(input: ResponseInputItem[]): ChatCompletionMessageParam[
 /** A Chat Completions stream as the Responses events the browser adapter reads. */
 async function* asResponsesEvents(stream: AsyncIterable<ChatCompletionChunk>) {
   const id = `msg_${Date.now()}`;
+  const reasoningId = `${id}_reasoning`;
   yield { type: "response.output_item.added", item: { id, type: "message", role: "assistant", content: [], status: "in_progress" }, output_index: 0 };
   let text = "";
+  let reasoning = "";
   for await (const chunk of stream) {
-    const delta = chunk.choices?.[0]?.delta?.content;
+    const delta = chunk.choices?.[0]?.delta as
+      | (ChatCompletionChunk.Choice.Delta & { reasoning_content?: string | null; reasoning?: string | null })
+      | undefined;
     if (!delta) continue;
-    text += delta;
-    yield { type: "response.output_text.delta", item_id: id, output_index: 0, content_index: 0, delta };
+    // Reasoning models stream their chain of thought before the answer:
+    // DeepSeek/Qwen call it `reasoning_content`, OpenRouter and others `reasoning`.
+    const thought = delta.reasoning_content ?? delta.reasoning;
+    if (thought) {
+      reasoning += thought;
+      yield { type: "response.reasoning_text.delta", item_id: reasoningId, output_index: 0, content_index: 0, delta: thought };
+    }
+    if (!delta.content) continue;
+    text += delta.content;
+    yield { type: "response.output_text.delta", item_id: id, output_index: 0, content_index: 0, delta: delta.content };
+  }
+  if (reasoning) {
+    yield { type: "response.reasoning_text.done", item_id: reasoningId, output_index: 0, content_index: 0, text: reasoning };
   }
   yield { type: "response.output_text.done", item_id: id, output_index: 0, content_index: 0, text };
   yield { type: "response.completed" };
@@ -218,15 +233,17 @@ async function* sseData(stream: ReadableStream<Uint8Array>): AsyncGenerator<stri
 
 interface AnthropicStreamEvent {
   type?: string;
-  delta?: { type?: string; text?: string };
+  delta?: { type?: string; text?: string; thinking?: string };
   error?: { message?: string };
 }
 
 /** An Anthropic Messages stream as the Responses events the browser adapter reads. */
 async function* asAnthropicResponsesEvents(stream: ReadableStream<Uint8Array>) {
   const id = `msg_${Date.now()}`;
+  const reasoningId = `${id}_reasoning`;
   yield { type: "response.output_item.added", item: { id, type: "message", role: "assistant", content: [], status: "in_progress" }, output_index: 0 };
   let text = "";
+  let reasoning = "";
   for await (const data of sseData(stream)) {
     if (!data || data === "[DONE]") continue;
     let event: AnthropicStreamEvent;
@@ -235,12 +252,18 @@ async function* asAnthropicResponsesEvents(stream: ReadableStream<Uint8Array>) {
     } catch {
       continue;
     }
-    if (event.type === "content_block_delta" && event.delta?.type === "text_delta" && event.delta.text) {
+    if (event.type === "content_block_delta" && event.delta?.type === "thinking_delta" && event.delta.thinking) {
+      reasoning += event.delta.thinking;
+      yield { type: "response.reasoning_text.delta", item_id: reasoningId, output_index: 0, content_index: 0, delta: event.delta.thinking };
+    } else if (event.type === "content_block_delta" && event.delta?.type === "text_delta" && event.delta.text) {
       text += event.delta.text;
       yield { type: "response.output_text.delta", item_id: id, output_index: 0, content_index: 0, delta: event.delta.text };
     } else if (event.type === "error") {
       throw new Error(event.error?.message ?? "Anthropic stream error");
     }
+  }
+  if (reasoning) {
+    yield { type: "response.reasoning_text.done", item_id: reasoningId, output_index: 0, content_index: 0, text: reasoning };
   }
   yield { type: "response.output_text.done", item_id: id, output_index: 0, content_index: 0, text };
   yield { type: "response.completed" };

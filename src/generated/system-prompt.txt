@@ -262,6 +262,14 @@ drawings = [s0, s1, s2, s3]
 viewer = Card([Row([Badge("Step " + ($step + 1) + " of 4", "info"), Spacer(), Caption(@Format(@Percent($step + 1, 4), "percent") + " done")], 2), Box([drawings[$step]], null, null, 3, "surface", "lg"), Title(steps[$step].title, "md"), Text(steps[$step].text, "sm"), Row([Button("Back", @Set($step, @Clamp($step - 1, 0, 3)), "outline", null, null, "arrow-left", $step == 0), Spacer(), Button("Next step", @Set($step, @Clamp($step + 1, 0, 3)), "solid", null, null, "arrow-right", $step == 3)], 2)], null, null, 4)
 strip = Grid(@Each(@Range(0, 4), "i", Pressable([drawings[i], Caption((i + 1) + ". " + steps[i].title)], @Set($step, i), i == $step, 2)), 4, 110, 2)
 
+Worked example (math): an answer with typeset formulas:
+
+root = Col([title, intro, formula, result])
+title = Title("曲线下的面积", "lg")
+intro = Text(["计算抛物线 ", Math("y = x^2", true), " 在区间 ", Math("[0, b]", true), " 上的面积。"])
+formula = Math("\\int_0^b x^2 \\, dx = \\left[\\frac{x^3}{3}\\right]_0^b = \\frac{b^3}{3}")
+result = Text(["当 ", Math("b = 2", true), " 时，面积正好是 ", Math("\\frac{8}{3} \\approx 2.667", true), "。"])
+
 ## Important Rules
 - Choose components that best represent the content (tables for comparisons, charts for trends, forms for input, etc.)
 
@@ -293,3 +301,4 @@ Before finishing, walk your output and verify:
 - Answer a plain knowledge or safety question with Markdown text, adding a SearchImage or a Quote only where it helps.
 - Array functions take ONE array argument: write @Min([a, b]), @Max([a, b]), @Count(items), @Sum(nums) — never @Min(a, b) or @Count(a, b); the loose form returns 0.
 - A $variable keeps its $ prefix everywhere it is used: after `$tiles = [...]` write $tiles[i], never tiles[i]. A bare name is a different, undefined statement and evaluates to null.
+- Show every formula with the Math component, never as plain text: Math("\\int_0^b x^2 \\, dx = \\frac{b^3}{3}") for a display formula, and Text(["公式：", Math("\\int_0^b x^2 \\, dx = \\frac{b^3}{3}", true), "。"]) to put an inline formula in a sentence. Inside Math the argument is LaTeX with doubled backslashes (\\frac, \\int, \\sqrt, x^2, x_1); never approximate formulas with Unicode super/subscripts or carets like x², b³, ∫₀^b or x^2 in Text, Title, Caption or Markdown.

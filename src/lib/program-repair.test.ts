@@ -105,4 +105,28 @@ describe("repairProgram", () => {
     ].join("\n");
     expect(repairProgram(program)).toBe(program);
   });
+
+  it("escapes LaTeX backslashes inside Math(...) string literals", () => {
+    // A lone backslash is a JSON escape in OpenUI Lang strings (\f becomes a
+    // form feed), so the LaTeX must arrive doubled.
+    const single = 'root = Math("\\frac{b^3}{3}")';
+    const doubled = 'root = Math("\\\\frac{b^3}{3}")';
+    expect(repairProgram(single)).toBe(doubled);
+    expect(repairProgram(doubled)).toBe(doubled);
+
+    const spaced = 'root = Math("\\int_0^b x^2 \\, dx = \\frac{b^3}{3}", true)';
+    const spacedExpected = 'root = Math("\\\\int_0^b x^2 \\\\, dx = \\\\frac{b^3}{3}", true)';
+    expect(repairProgram(spaced)).toBe(spacedExpected);
+    expect(repairProgram(spacedExpected)).toBe(spacedExpected);
+
+    const singleQuoted = "root = Math('\\frac{1}{2}')";
+    const singleQuotedExpected = "root = Math('\\\\frac{1}{2}')";
+    expect(repairProgram(singleQuoted)).toBe(singleQuotedExpected);
+    expect(repairProgram(singleQuotedExpected)).toBe(singleQuotedExpected);
+  });
+
+  it("does not touch backslashes outside Math(...) string literals", () => {
+    const program = 'root = Text("C:\\\\Users\\\\me") + Math("x^2")';
+    expect(repairProgram(program)).toBe(program);
+  });
 });

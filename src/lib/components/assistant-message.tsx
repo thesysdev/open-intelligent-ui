@@ -1,6 +1,6 @@
 "use client";
 
-import { useThread, type AssistantMessage } from "@openuidev/react-headless";
+import { useThread, useThreadList, type AssistantMessage } from "@openuidev/react-headless";
 import { createStreamingParser } from "@openuidev/lang-core";
 import {
   BuiltinActionType,
@@ -13,6 +13,8 @@ import {
 } from "@openuidev/react-lang";
 import { useCallback, useMemo } from "react";
 import { repairProgram } from "@/lib/program-repair";
+import { ThinkingBlock } from "@/lib/components/thinking-block";
+import { useReasoning } from "@/lib/reasoning-store";
 
 // The built-in GenUIAssistantMessage renders an assistant message's OpenUI Lang
 // with <Renderer> and saves the page state into the message's context. This is
@@ -85,9 +87,14 @@ export function RepairedAssistantMessage({
   const isRunning = useThread((s) => s.isRunning);
   const processMessage = useThread((s) => s.processMessage);
   const updateMessage = useThread((s) => s.updateMessage);
+  const threadId = useThreadList((s) => s.selectedThreadId);
+  const thought = useReasoning(threadId);
 
   const lastAssistantId = useMemo(() => lastAssistantMessageId(messages), [messages]);
   const isStreaming = isRunning && lastAssistantId === message.id;
+  // Only the latest answer of this turn carries its chain of thought; it
+  // disappears naturally when a new user message starts the next turn.
+  const showThought = thought !== null && thought.text.trim().length > 0 && lastAssistantId === message.id;
 
   // Strip the marker lines, separate any persisted page state, and repair the
   // program once it is complete (not while it is still arriving token by token).
@@ -155,6 +162,7 @@ export function RepairedAssistantMessage({
   return (
     <div className="openui-shell-thread-message-assistant openui-shell-thread-message-assistant--without-logo">
       <div className="openui-shell-thread-message-assistant__content">
+        {showThought && thought ? <ThinkingBlock thought={thought} live={isStreaming} /> : null}
         {content ? (
           <Renderer
             response={content}
