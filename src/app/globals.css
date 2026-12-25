@@ -1,0 +1,545 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border: 0 solid;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+img,
+svg,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+img,
+video {
+  height: auto;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: transparent;
+  cursor: pointer;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+/* Default text takes the theme's Regular weight and tracking, like the
+   react-ui typography tokens; grayscale smoothing keeps macOS from
+   rendering text a shade heavier. */
+body {
+  font-weight: var(--openui-font-weight-regular);
+  font-variation-settings: var(--openui-font-variation-regular);
+  letter-spacing: var(--openui-letter-spacing-normal);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+b,
+strong {
+  font-variation-settings: var(--openui-font-variation-medium);
+}
+
+.chat-shell {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  container-type: size;
+  /* layout containment makes .chat-shell the containing block for position: fixed descendants
+     (the expanded map), so they fill the shell rather than the window. */
+  contain: layout;
+}
+
+/* react-ui sizes the agent container and its last-message anchor to the viewport (100dvh);
+   size them to .chat-shell instead so a host that shrinks the body shrinks the chat with it. */
+.chat-shell .openui-agent-container {
+  height: 100%;
+  width: 100%;
+}
+
+.chat-shell .openui-agent-thread-scroll-area--user-message-anchor .openui-agent-thread-messages > *:last-child {
+  min-height: calc(100cqh - 200px);
+}
+
+.welcome-mascot {
+  width: 112px;
+  height: auto;
+}
+
+/* Eight starters: two rows of four cards instead of one squeezed row. */
+.chat-shell .openui-agent-conversation-starter--card {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* /clash: the fan-made notice under the chat. */
+.coach-disclaimer { position: fixed; right: 12px; bottom: 6px; z-index: 5; margin: 0; font-size: 11px; color: var(--openui-text-neutral-secondary, rgb(0 0 0 / 55%)); pointer-events: none; }
+
+/* Settings route, opened from the sidebar footer. */
+.settings-page {
+  flex: 1;
+  overflow: auto;
+  padding: 32px 32px 48px;
+  color: var(--openui-text-neutral-primary);
+}
+
+.settings-page__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.settings-page__header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-page__title {
+  font: var(--openui-text-heading-lg);
+  letter-spacing: var(--openui-text-heading-lg-letter-spacing);
+}
+
+.settings-page__subtitle {
+  font: var(--openui-text-body-sm);
+  letter-spacing: var(--openui-text-body-sm-letter-spacing);
+  color: var(--openui-text-neutral-secondary);
+}
+
+.settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px;
+  border: 1px solid var(--openui-border-default);
+  border-radius: var(--openui-radius-xl);
+  background-color: var(--openui-highlight-subtle);
+}
+
+.settings-card__header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.settings-card__title {
+  font: var(--openui-text-label-lg);
+  letter-spacing: var(--openui-text-label-lg-letter-spacing);
+}
+
+.settings-card__description {
+  font: var(--openui-text-body-sm);
+  letter-spacing: var(--openui-text-body-sm-letter-spacing);
+  color: var(--openui-text-neutral-secondary);
+}
+
+.settings-card__description strong {
+  font-variation-settings: var(--openui-font-variation-medium);
+  color: var(--openui-text-neutral-primary);
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-field__label {
+  font: var(--openui-text-label-sm);
+  letter-spacing: var(--openui-text-label-sm-letter-spacing);
+}
+
+.settings-field__hint {
+  font: var(--openui-text-body-sm);
+  letter-spacing: var(--openui-text-body-sm-letter-spacing);
+  color: var(--openui-text-neutral-secondary);
+}
+
+.settings-field__hint--error {
+  color: var(--openui-text-danger-primary);
+}
+
+.settings-field__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-field__row .openui-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-field__control {
+  position: relative;
+}
+
+.settings-field__control .openui-input {
+  width: 100%;
+  padding-right: 38px;
+}
+
+.settings-field__reveal {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  transform: translateY(-50%);
+}
+
+.settings-select,
+.settings-field .openui-select-trigger {
+  width: 100%;
+}
+
+.settings-select__content {
+  width: var(--radix-select-trigger-width);
+  max-height: 300px;
+}
+
+.settings-card .openui-input,
+.settings-card .openui-select-trigger {
+  min-height: 34px;
+}
+
+.settings-card .openui-button-base {
+  min-height: 34px;
+}
+
+.settings-card__footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--openui-border-default);
+}
+
+.settings-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.settings-feedback {
+  font: var(--openui-text-body-sm);
+  letter-spacing: var(--openui-text-body-sm-letter-spacing);
+}
+
+.settings-feedback--error {
+  color: var(--openui-text-danger-primary);
+}
+
+.settings-feedback--success {
+  color: var(--openui-text-success-primary);
+}
+
+.settings-spin {
+  animation: settings-spin 900ms linear infinite;
+}
+
+@keyframes settings-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-spin {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .settings-page {
+    padding: 20px 16px 28px;
+  }
+
+  .settings-card {
+    padding: 18px 16px;
+  }
+
+  .settings-field__row {
+    flex-wrap: wrap;
+  }
+}
+
+/* ===== File-attachment composer ===== */
+
+.file-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The leading attach button replaces the extra left padding the bare input had. */
+.file-composer__wrapper {
+  padding-left: var(--openui-space-m, 12px);
+  gap: var(--openui-space-s, 8px);
+}
+
+.file-composer__attach {
+  flex-shrink: 0;
+  align-self: flex-end;
+  margin-bottom: 3px;
+  color: var(--openui-text-neutral-secondary, rgb(0 0 0 / 55%));
+}
+
+.file-composer__attach:hover:not(:disabled) {
+  color: var(--openui-text-neutral-primary, rgb(0 0 0 / 90%));
+}
+
+.file-composer__textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.file-composer__spin {
+  animation: settings-spin 900ms linear infinite;
+}
+
+.file-composer__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 2px 4px 0;
+}
+
+.file-chip {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+  padding: 7px 8px 7px 10px;
+  border: 1px solid var(--openui-border-default, rgb(0 0 0 / 10%));
+  border-radius: var(--openui-radius-xl, 14px);
+  background: var(--openui-popover-background, #fff);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 6%);
+}
+
+.file-chip__icon {
+  display: inline-flex;
+  margin-top: 1px;
+  color: var(--openui-text-neutral-secondary, rgb(0 0 0 / 55%));
+}
+
+.file-chip__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.file-chip__name {
+  max-width: 220px;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 560;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--openui-text-neutral-primary, rgb(0 0 0 / 90%));
+}
+
+.file-chip__meta {
+  max-width: 240px;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--openui-text-neutral-secondary, rgb(0 0 0 / 55%));
+}
+
+.file-chip__remove {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 50%;
+  color: var(--openui-text-neutral-secondary, rgb(0 0 0 / 55%));
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.file-chip__remove:hover {
+  background: var(--openui-highlight, rgb(0 0 0 / 6%));
+  color: var(--openui-text-neutral-primary, rgb(0 0 0 / 90%));
+}
+
+.file-chip--ready .file-chip__icon {
+  color: var(--openui-text-success-primary, #15803d);
+}
+
+.file-chip--error {
+  border-color: color-mix(in oklch, var(--openui-danger-primary, #dc2626) 35%, transparent);
+  background: var(--openui-danger-background, rgb(220 38 38 / 8%));
+}
+
+.file-chip--error .file-chip__icon,
+.file-chip--error .file-chip__meta {
+  color: var(--openui-text-danger-primary, #dc2626);
+}
+
+.file-chip--error .file-chip__meta {
+  white-space: normal;
+}
+
+.file-chip__thumb {
+  display: block;
+  width: 30px;
+  height: 30px;
+  margin: -2px 0;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.file-composer__hint {
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--openui-text-neutral-secondary, rgb(0 0 0 / 55%));
+}
+
+.file-composer__notice {
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--openui-text-alert-primary, #b45309);
+}
+
+/* Attached-file cards inside the sent user message bubble column. */
+.attachment-user-message {
+  gap: 8px;
+}
+
+.attachment-user-message__images {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.attachment-user-message__image {
+  display: block;
+  max-width: min(220px, 100%);
+  max-height: 220px;
+  border: 1px solid var(--openui-border-default, rgb(0 0 0 / 10%));
+  border-radius: var(--openui-radius-xl, 14px);
+  object-fit: cover;
+}
+
+.attachment-user-message__files {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.attachment-user-message__file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(420px, 100%);
+  padding: 8px 12px;
+  border: 1px solid var(--openui-border-default, rgb(0 0 0 / 10%));
+  border-radius: var(--openui-radius-xl, 14px);
+  background: var(--openui-popover-background, #fff);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 6%);
+}
+
+.attachment-user-message__file-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--openui-text-brand, #2563eb);
+}
+
+.attachment-user-message__file-name {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 560;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--openui-text-neutral-primary, rgb(0 0 0 / 90%));
+}
+
+.attachment-user-message__file-tag {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--openui-text-neutral-secondary, rgb(0 0 0 / 55%));
+}
+
+/* The welcome screen ships its own centered composer on desktop; hide it and
+   keep the customized bottom composer visible there too, so the attach button
+   is available in the empty state as well. The mobile layout already uses the
+   bottom composer. Selector specificity beats the package's display:none rule. */
+.chat-shell .openui-agent-welcome-screen .openui-agent-welcome-screen__desktop-composer {
+  display: none;
+}
+
+.chat-shell
+  .openui-agent-container:not(.openui-agent-container--mobile)
+  .openui-agent-thread-container:has(.openui-agent-welcome-screen--with-composer)
+  .openui-agent-thread-composer.file-composer {
+  display: block;
+}
+
+@media (max-width: 640px) {
+  .file-chip__name,
+  .file-chip__meta {
+    max-width: 160px;
+  }
+
+  .attachment-user-message__file-tag {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .file-composer__spin {
+    animation: none;
+  }
+}

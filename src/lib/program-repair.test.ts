@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import { repairProgram } from "./program-repair";
+
+describe("repairProgram", () => {
+  it("wraps loose @Min and @Max arguments in an array", () => {
+    expect(repairProgram("q = questions[@Min($qi, 4)]")).toBe("q = questions[@Min([$qi, 4])]");
+    expect(repairProgram('Text(@Max($a, $b, 0) + "")')).toBe('Text(@Max([$a, $b, 0]) + "")');
+  });
+
+  it("leaves single-argument and already-array calls alone", () => {
+    expect(repairProgram("Text(@Min([$qi, 4]))")).toBe("Text(@Min([$qi, 4]))");
+    expect(repairProgram("Text(@Min($scores))")).toBe("Text(@Min($scores))");
+    expect(repairProgram("Text(@Max(items))")).toBe("Text(@Max(items))");
+  });
+
+  it("repairs nested calls", () => {
+    expect(repairProgram("Text(@Min(@Count(xs), 4))")).toBe("Text(@Min([@Count(xs), 4]))");
+    expect(repairProgram("Text(@Max(@Min(a, b), 3))")).toBe("Text(@Max([@Min([a, b]), 3]))");
+  });
+
+  it("is idempotent", () => {
+    const once = repairProgram('root = Text("第 " + @Min($qi, 4))');
+    expect(repairProgram(once)).toBe(once);
+  });
+
+  it("never rewrites inside strings or comments", () => {
+    const program = 'Text("@Min(a, b)") # @Min(a, b)\n// @Max(1, 2)';
+    expect(repairProgram(program)).toBe(program);
+  });
+
+  it("adds the $ prefix to bare references of a state variable", () => {
+    const program = [
+      "$tiles = [{id: \"sun\"}, {id: \"cat\"}]",
+      "tilesBase = $tiles",
+      "board = Grid(@Each(@Range(0, 2), \"i\", Text(tiles[i].id)), 2)",
+    ].join("\n");
+    const repaired = repairProgram(program);
+    expect(repaired).toContain("$tiles[i].id");
+    expect(repaired).toContain("tilesBase = $tiles");
+    expect(repaired).toContain("$tiles = [{id: \"sun\"}, {id: \"cat\"}]");
+  });
+
+  it("does not touch object keys, loop variables, plain statements or member access", () => {
+    const program = [
+      "$tiles = [1]",
+      "tiles = [2]",
+      "$x = 10",
+      "row = {tiles: $tiles}",
+      "loop = @Each($tiles, \"x\", Text(x + $x))",
+      "member = foo.tiles",
+      'note = Text("tiles[0]")',
+    ].join("\n");
+    expect(repairProgram(program)).toBe(program);
+  });
+
+  it("skips @Each loop variables that share a state variable's name", () => {
+    const program = [
+      "$x = 1",
+      "row = @Each($x, \"x\", Text(x))",
+    ].join("\n");
+    expect(repairProgram(program)).toBe(program);
+  });
+
+  it("keeps ternary branches that end with a colon", () => {
+    const program = ["$tiles = [1]", "pick = $a ? tiles : $b"].join("\n");
+    expect(repairProgram(program)).toContain("pick = $a ? $tiles : $b");
+  });
+
+  it("drops a skipped null before SegmentedControl's block flag", () => {
+    expect(repairProgram("SegmentedControl($picked, options, null, true)")).toBe(
+      "SegmentedControl($picked, options, true)",
+    );
+    const repaired = repairProgram("SegmentedControl($picked, options, null, true)");
+    expect(repairProgram(repaired)).toBe(repaired);
+  });
+
+  it("leaves other calls with null arguments alone", () => {
+    const program = [
+      'Input($ans, "答案", "text", null, {required: true})',
+      'SegmentedControl($picked, options, "block", null)',
+    ].join("\n");
+    expect(repairProgram(program)).toBe(program);
+  });
+
+  it("turns rows[$field] aggregates into @Each column reads", () => {
+    const program = [
+      "$series = \"sales\"",
+      'display = @Each($sales, "r", {m: r.m, sales: r.sales})',
+      'Badge("总计 " + @Sum(display[$series]))',
+      'Badge("峰值 " + @Max(display[$series]))',
+    ].join("\n");
+    const repaired = repairProgram(program);
+    expect(repaired).toContain('@Sum(@Each(display, "__row", __row[$series]))');
+    expect(repaired).toContain('@Max(@Each(display, "__row", __row[$series]))');
+    expect(repairProgram(repaired)).toBe(repaired);
+  });
+
+  it("leaves aggregates over plain lists and loop items alone", () => {
+    const program = [
+      "$series = \"sales\"",
+      "rows = [1, 2, 3]",
+      "total = @Sum(rows)",
+      'cell = @Each(rows, "r", @Sum(r[$series]))',
+      "second = @Sum(rows[0])",
+    ].join("\n");
+    expect(repairProgram(program)).toBe(program);
+  });
+});
