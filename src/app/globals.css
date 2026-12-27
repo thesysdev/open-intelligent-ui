@@ -127,8 +127,64 @@ strong {
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  max-width: 600px;
+  max-width: 860px;
   margin: 0 auto;
+}
+
+.settings-layout {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.settings-nav {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.settings-nav__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--openui-radius-lg, 12px);
+  font-size: 13px;
+  color: var(--openui-text-neutral-secondary);
+  text-align: left;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.settings-nav__item:hover {
+  background-color: var(--openui-highlight);
+  color: var(--openui-text-neutral-primary);
+}
+
+.settings-nav__item:focus-visible {
+  outline: 2px solid var(--openui-text-neutral-primary);
+  outline-offset: 2px;
+}
+
+.settings-nav__item--active {
+  background-color: var(--openui-highlight);
+  color: var(--openui-text-neutral-primary);
+  font-variation-settings: var(--openui-font-variation-medium);
+}
+
+.settings-nav__icon {
+  display: inline-flex;
+  font-size: 16px;
+}
+
+.settings-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
 }
 
 .settings-page__header {
@@ -184,6 +240,47 @@ strong {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+/* Three icon-only theme choices: follow system, light, dark. */
+.settings-theme {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--openui-border-default);
+  border-radius: var(--openui-radius-xl);
+  background-color: var(--openui-sunk-light);
+}
+
+.settings-theme__option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: calc(var(--openui-radius-xl) - 4px);
+  font-size: 18px;
+  color: var(--openui-text-neutral-secondary);
+  transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+}
+
+.settings-theme__option:hover {
+  background-color: var(--openui-highlight);
+  color: var(--openui-text-neutral-primary);
+}
+
+.settings-theme__option:focus-visible {
+  outline: 2px solid var(--openui-text-neutral-primary);
+  outline-offset: 2px;
+}
+
+.settings-theme__option--selected,
+.settings-theme__option--selected:hover {
+  background-color: var(--openui-foreground);
+  color: var(--openui-text-neutral-primary);
+  box-shadow: 0 0 0 1px var(--openui-border-default);
 }
 
 .settings-field__label {
@@ -302,6 +399,24 @@ strong {
 
   .settings-field__row {
     flex-wrap: wrap;
+  }
+
+  .settings-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .settings-nav {
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .settings-nav__item {
+    width: auto;
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
 }
 

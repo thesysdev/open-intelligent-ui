@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+import { BuiltinI18n } from "@/lib/builtin-i18n";
+import { LocaleProvider } from "@/lib/locale-context";
 
 // Variable Inter (no fixed weights), so the theme's in-between weights
 // (440, 560, 640) render as set.
@@ -27,9 +29,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="zh-CN" suppressHydrationWarning>
+      <head>
+        {/* Applies the saved theme before first paint, matching useThemeModePreference. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var p=JSON.parse(localStorage.getItem("openui-theme-mode"));var d=p==="dark"||(p!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(p==="light"||p==="dark")document.documentElement.setAttribute("data-openui-theme",p);document.documentElement.style.colorScheme=d?"dark":"light";}catch(e){}})()`,
+          }}
+        />
+      </head>
       <body className={inter.className}>
-        {children}
+        <LocaleProvider>
+          <BuiltinI18n />
+          {children}
+        </LocaleProvider>
       </body>
     </html>
   );

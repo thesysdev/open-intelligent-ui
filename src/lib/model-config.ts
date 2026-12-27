@@ -63,9 +63,35 @@ export function normalizeBaseUrl(value: string): string {
   return value.trim().replace(/\/+$/, "");
 }
 
+// Users often paste the full endpoint they call (…/chat/completions,
+// …/responses, …/messages, …/models) instead of the API root. Strip that
+// suffix before adding the path for a request.
+const ENDPOINT_SUFFIXES = ["/chat/completions", "/responses", "/messages", "/completions", "/models"];
+
+function stripEndpointPath(baseUrl: string): string {
+  const base = normalizeBaseUrl(baseUrl);
+  try {
+    const url = new URL(base);
+    let pathname = url.pathname.replace(/\/+$/, "");
+    const lower = pathname.toLowerCase();
+    for (const suffix of ENDPOINT_SUFFIXES) {
+      if (lower.endsWith(suffix)) {
+        pathname = pathname.slice(0, -suffix.length);
+        break;
+      }
+    }
+    url.pathname = pathname || "/";
+    url.search = "";
+    url.hash = "";
+    return url.toString().replace(/\/+$/, "");
+  } catch {
+    return base;
+  }
+}
+
 /** OpenAI-compatible base URL, with /v1 added when the user gave no path. */
 export function openaiBaseUrl(baseUrl: string): string {
-  const base = normalizeBaseUrl(baseUrl);
+  const base = stripEndpointPath(baseUrl);
   try {
     const { pathname } = new URL(base);
     if (pathname === "/" || pathname === "") return `${base}/v1`;
@@ -77,7 +103,7 @@ export function openaiBaseUrl(baseUrl: string): string {
 
 /** Anthropic's base URL with /v1 added unless it already ends in /v1. */
 export function anthropicUrl(baseUrl: string, path: string): string {
-  const base = normalizeBaseUrl(baseUrl);
+  const base = stripEndpointPath(baseUrl);
   let prefix = base;
   try {
     if (!/\/v1$/.test(new URL(base).pathname)) prefix = `${base}/v1`;
@@ -87,15 +113,38 @@ export function anthropicUrl(baseUrl: string, path: string): string {
   return `${prefix}/${path}`;
 }
 
+export type ModelConfigErrorKey =
+  | "protocol"
+  | "baseUrlRequired"
+  | "baseUrlInvalid"
+  | "apiKeyRequired"
+  | "modelRequired"
+  | "modelInvalid";
+
+/** The first problem with the config as a stable key, for localized messages. */
+export function modelConfigErrorKey(config: Partial<ModelConfig>): ModelConfigErrorKey | null {
+  if (!isModelProtocol(config.protocol)) return "protocol";
+  if (!config.baseUrl?.trim()) return "baseUrlRequired";
+  if (!isHttpUrl(config.baseUrl.trim())) return "baseUrlInvalid";
+  if (!config.apiKey?.trim()) return "apiKeyRequired";
+  if (!config.model?.trim()) return "modelRequired";
+  if (!isValidModelId(config.model.trim())) return "modelInvalid";
+  return null;
+}
+
+const MODEL_CONFIG_ERROR_MESSAGES: Record<ModelConfigErrorKey, string> = {
+  protocol: "Choose a protocol.",
+  baseUrlRequired: "Base URL is required.",
+  baseUrlInvalid: "Base URL must start with http:// or https://.",
+  apiKeyRequired: "API key is required.",
+  modelRequired: "Model is required.",
+  modelInvalid: "Model id cannot contain spaces or special characters.",
+};
+
 /** What is wrong with the config, or null when it can be saved and sent. */
 export function modelConfigError(config: Partial<ModelConfig>): string | null {
-  if (!isModelProtocol(config.protocol)) return "Choose a protocol.";
-  if (!config.baseUrl?.trim()) return "Base URL is required.";
-  if (!isHttpUrl(config.baseUrl.trim())) return "Base URL must start with http:// or https://.";
-  if (!config.apiKey?.trim()) return "API key is required.";
-  if (!config.model?.trim()) return "Model is required.";
-  if (!isValidModelId(config.model.trim())) return "Model id cannot contain spaces or special characters.";
-  return null;
+  const key = modelConfigErrorKey(config);
+  return key ? MODEL_CONFIG_ERROR_MESSAGES[key] : null;
 }
 
 /** Reads a ModelConfig from untrusted JSON (localStorage or a request body). */

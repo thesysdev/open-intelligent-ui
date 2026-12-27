@@ -24,16 +24,14 @@ import {
   readAttachedFile,
   type PendingFile,
 } from "@/lib/file-read";
+import { useLocale } from "@/lib/locale-context";
 
 // Mirrors the package's shouldSubmitOnEnter: while a CJK IME composition is
 // open, Enter commits the candidate instead of sending the message.
 const IME_KEY_CODE = 229;
 
-const DEFAULT_PROMPT_WITH_FILES = "请阅读我上传的文件内容，并结合文件回答我的问题。";
-const DEFAULT_PROMPT_WITH_IMAGES = "请查看我上传的图片，并结合图片内容回答我的问题。";
-const DEFAULT_PROMPT_WITH_FILES_AND_IMAGES = "请阅读我上传的文件和图片，并结合它们回答我的问题。";
-
 export function FileComposer() {
+  const { t } = useLocale();
   const processMessage = useThread((s) => s.processMessage);
   const cancelMessage = useThread((s) => s.cancelMessage);
   const isRunning = useThread((s) => s.isRunning);
@@ -88,11 +86,11 @@ export function FileComposer() {
 
     const room = MAX_FILES - files.length;
     if (room <= 0) {
-      showNotice(`最多添加 ${MAX_FILES} 个文件，请先移除部分文件。`);
+      showNotice(t("composer.notice.maxFiles", { max: MAX_FILES }));
       return;
     }
     if (picked.length > room) {
-      showNotice(`最多添加 ${MAX_FILES} 个文件，超出的 ${picked.length - room} 个已忽略。`);
+      showNotice(t("composer.notice.maxFilesIgnored", { max: MAX_FILES, count: picked.length - room }));
     }
     const chosen = picked.slice(0, room);
 
@@ -109,7 +107,7 @@ export function FileComposer() {
       return false;
     });
     if (droppedImages > 0) {
-      showNotice(`最多添加 ${MAX_IMAGES} 张图片，超出的 ${droppedImages} 张已忽略。`);
+      showNotice(t("composer.notice.maxImagesIgnored", { max: MAX_IMAGES, count: droppedImages }));
     }
     if (accepted.length === 0) return;
 
@@ -154,9 +152,9 @@ export function FileComposer() {
     const hasDocuments = attachments.some((file) => file.kind !== "image");
     const defaultPrompt = hasImages
       ? hasDocuments
-        ? DEFAULT_PROMPT_WITH_FILES_AND_IMAGES
-        : DEFAULT_PROMPT_WITH_IMAGES
-      : DEFAULT_PROMPT_WITH_FILES;
+        ? t("composer.defaultPrompt.both")
+        : t("composer.defaultPrompt.images")
+      : t("composer.defaultPrompt.files");
     const userText = text.trim() ? text : attachments.length > 0 ? defaultPrompt : "";
     const content = attachments.length > 0 ? composeUserMessageContent(userText, attachments) : userText;
 
@@ -213,19 +211,19 @@ export function FileComposer() {
                 </span>
                 <span className="file-chip__meta">
                   {file.status === "reading"
-                    ? "正在读取文件…"
+                    ? t("composer.chip.reading")
                     : file.status === "error"
-                      ? (file.error ?? "读取失败")
+                      ? (file.error ?? t("composer.chip.readFailed"))
                       : file.kind === "image"
-                        ? `图片 · ${formatBytes(file.size)}`
-                        : `${formatBytes(file.size)} · ${file.chars} 字符${file.truncated ? " · 已截断" : ""}`}
+                        ? t("composer.chip.image", { size: formatBytes(file.size) })
+                        : `${t("composer.chip.text", { size: formatBytes(file.size), chars: file.chars ?? 0 })}${file.truncated ? t("composer.chip.truncated") : ""}`}
                 </span>
               </span>
               <button
                 type="button"
                 className="file-chip__remove"
-                aria-label={`移除文件 ${file.name}`}
-                title="移除"
+                aria-label={t("composer.chip.removeAria", { name: file.name })}
+                title={t("composer.chip.removeTitle")}
                 onClick={() => removeFile(file.id)}
               >
                 <X size={13} />
@@ -236,9 +234,7 @@ export function FileComposer() {
       ) : null}
 
       {hasImage ? (
-        <p className="file-composer__hint">
-          图片会直接发给当前模型理解；若提示不支持图片，请到 Settings 切换支持视觉的模型（如 GPT-4o、Qwen-VL、Claude）。
-        </p>
+        <p className="file-composer__hint">{t("composer.hint.image")}</p>
       ) : null}
 
       {notice ? (
@@ -254,8 +250,8 @@ export function FileComposer() {
           size="small"
           className="file-composer__attach"
           icon={<Paperclip size="1.15em" strokeWidth={2} />}
-          aria-label="添加文件"
-          title="添加文件（文本、代码、Office、PDF、图片）"
+          aria-label={t("composer.attach.aria")}
+          title={t("composer.attach.title")}
           onClick={openFilePicker}
           disabled={isRunning || isLoadingMessages}
         />
@@ -266,8 +262,8 @@ export function FileComposer() {
           onChange={(event) => setText(event.target.value)}
           onKeyDown={handleKeyDown}
           className="openui-agent-thread-composer__input file-composer__textarea"
-          placeholder="输入消息，或点左侧回形针添加文件…"
-          aria-label="消息输入框"
+          placeholder={t("composer.input.placeholder")}
+          aria-label={t("composer.input.aria")}
         />
         <div className="openui-agent-thread-composer__action-bar">
           <IconButton
@@ -276,7 +272,7 @@ export function FileComposer() {
             icon={isRunning ? <Square size="1em" fill="currentColor" /> : <ArrowUp size="1em" />}
             size="small"
             variant="primary"
-            aria-label={isRunning ? "停止生成" : "发送消息"}
+            aria-label={isRunning ? t("composer.stop") : t("composer.send")}
             disabled={submitDisabled}
             className="openui-agent-thread-composer__submit-button"
           />

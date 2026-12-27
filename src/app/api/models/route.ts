@@ -27,13 +27,7 @@ function upstreamMessage(text: string): string {
   return text.trim().slice(0, 300);
 }
 
-async function fetchModelIds(protocol: ModelProtocol, baseUrl: string, apiKey: string): Promise<string[]> {
-  const anthropic = protocol === "anthropic";
-  const url = anthropic ? `${anthropicUrl(baseUrl, "models")}?limit=1000` : `${openaiBaseUrl(baseUrl)}/models`;
-  const headers: Record<string, string> = anthropic
-    ? { "x-api-key": apiKey, "anthropic-version": "2023-06-01" }
-    : { Authorization: `Bearer ${apiKey}` };
-
+async function fetchModelIdsWithHeaders(url: string, headers: Record<string, string>): Promise<string[]> {
   const response = await fetch(url, { headers, signal: AbortSignal.timeout(20_000) });
   const text = await response.text();
   if (!response.ok) {
@@ -70,6 +64,50 @@ async function fetchModelIds(protocol: ModelProtocol, baseUrl: string, apiKey: s
   return [...new Set(ids)].sort((a, b) => a.localeCompare(b));
 }
 
+/** Origin-only /models first (e.g. https://api.deepseek.com/anthropic → https://api.deepseek.com/models). */
+function modelListUrls(protocol: ModelProtocol, baseUrl: string): string[] {
+  const urls: string[] = [];
+  try {
+    urls.push(`${new URL(baseUrl).origin}/models`);
+  } catch {
+    // Invalid URL is rejected before this runs.
+  }
+  const fallback =
+    protocol === "anthropic"
+      ? `${anthropicUrl(baseUrl, "models")}?limit=1000`
+      : `${openaiBaseUrl(baseUrl)}/models`;
+  if (!urls.includes(fallback)) urls.push(fallback);
+  return urls;
+}
+
+async function fetchModelIds(protocol: ModelProtocol, baseUrl: string, apiKey: string): Promise<string[]> {
+  const anthropic = protocol === "anthropic";
+  const authVariants: Record<string, string>[] = anthropic
+    ? [
+        { "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
+        { Authorization: `Bearer ${apiKey}` },
+      ]
+    : [
+        { Authorization: `Bearer ${apiKey}` },
+        { "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
+      ];
+
+  let lastError: unknown;
+  for (const url of modelListUrls(protocol, baseUrl)) {
+    for (const headers of authVariants) {
+      try {
+        return await fetchModelIdsWithHeaders(url, headers);
+      } catch (err) {
+        lastError = err;
+        const status = (err as { status?: number }).status;
+        // Only try another auth style on auth errors; other failures move to the next URL.
+        if (status !== 401 && status !== 403) break;
+      }
+    }
+  }
+  throw lastError ?? new Error("Could not fetch the model list.");
+}
+
 export async function POST(req: Request) {
   if (!hasAllowedOrigin(req)) return Response.json({ error: { message: "Not allowed." } }, { status: 403 });
   if (!req.headers.get("content-type")?.includes("application/json")) {
@@ -103,11 +141,17 @@ export async function POST(req: Request) {
     const models = await fetchModelIds(body.protocol, baseUrl, apiKey);
     return Response.json({ models });
   } catch (err) {
-    const e = err as { name?: string; message?: string };
-    const message =
-      e.name === "TimeoutError" || e.name === "AbortError"
-        ? "Timed out fetching the model list."
-        : e.message || "Could not fetch the model list.";
-    return Response.json({ error: { message } }, { status: 502 });
+    const e = err as { name?: string; message?: string; status?: number };
+    const timedOut = e.name === "TimeoutError" || e.name === "AbortError";
+    const status = typeof e.status === "number" ? e.status : null;
+    let code = "requestFailed";
+    if (timedOut) code = "timeout";
+    else if (status === 401 || status === 403) code = "auth";
+    else if (status === 404 || status === 405) code = "notFound";
+    else if (status === 429) code = "rateLimit";
+    const message = timedOut
+      ? "Timed out fetching the model list."
+      : e.message || "Could not fetch the model list.";
+    return Response.json({ error: { message, code, status } }, { status: 502 });
   }
 }

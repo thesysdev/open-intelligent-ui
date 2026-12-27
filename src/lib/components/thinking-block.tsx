@@ -3,6 +3,7 @@
 import { Brain, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ReasoningSnapshot } from "@/lib/reasoning-store";
+import { useLocale } from "@/lib/locale-context";
 import "./working.css";
 
 // Collapsible chain-of-thought card shown above the answer it produced.
@@ -19,6 +20,7 @@ function formatDuration(ms: number) {
 }
 
 export function ThinkingBlock({ thought, live }: { thought: ReasoningSnapshot; live: boolean }) {
+  const { locale, t } = useLocale();
   // null = follow the automatic open/closed state; boolean = the user chose.
   const [manualOpen, setManualOpen] = useState<boolean | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -40,7 +42,11 @@ export function ThinkingBlock({ thought, live }: { thought: ReasoningSnapshot; l
   }, [text, open, live]);
 
   const durationMs = (thought.endedAt ?? (live ? Date.now() : thought.startedAt)) - thought.startedAt;
-  const label = live ? (thinking ? "Thinking…" : "Thinking process") : `Thought for ${formatDuration(durationMs)}`;
+  const label = live
+    ? thinking
+      ? t("thinking.thinking")
+      : t("thinking.process")
+    : t("thinking.thoughtFor", { duration: formatDuration(durationMs) });
   const charCount = text.trim().length;
 
   return (
@@ -55,7 +61,11 @@ export function ThinkingBlock({ thought, live }: { thought: ReasoningSnapshot; l
           <Brain size={14} />
         </span>
         <span className={`thinking-block__label${live && thinking ? " thinking-block__label--live" : ""}`}>{label}</span>
-        {charCount > 0 ? <span className="thinking-block__meta">{charCount.toLocaleString()} chars</span> : null}
+        {charCount > 0 ? (
+          <span className="thinking-block__meta">
+            {t("thinking.chars", { count: charCount.toLocaleString(locale === "zh" ? "zh-CN" : "en") })}
+          </span>
+        ) : null}
         <ChevronRight size={14} className="thinking-block__chevron" aria-hidden="true" />
       </button>
       <div className="thinking-block__collapse" inert={!open}>

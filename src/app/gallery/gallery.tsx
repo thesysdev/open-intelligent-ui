@@ -1,5 +1,6 @@
 "use client";
 
+import "@/lib/devtools";
 import "@/lib/components/math-inline";
 import "./gallery.css";
 
@@ -8,6 +9,7 @@ import { Fragment, useCallback, useState } from "react";
 import { runLibraryAction } from "@/lib/actions";
 import { webUrl } from "@/lib/components/style";
 import { demoTools } from "@/lib/demo-data";
+import { Inspector } from "@/lib/inspector";
 import { library } from "@/lib/library";
 import { exampleDashboard, exampleShoppingList, exampleSteps, exampleTrip } from "@/lib/prompt-options";
 import { compositionPrograms } from "./composition-programs";
@@ -112,6 +114,7 @@ export function Gallery({ theme }: { theme: "light" | "dark" }) {
           </div>
         )}
       </div>
+      <Inspector mode={theme} />
     </ThemeProvider>
   );
 }

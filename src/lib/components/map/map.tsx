@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
 import { z } from "zod/v4";
 import { useColorScheme } from "../scheme";
+import { useLocale } from "@/lib/locale-context";
 import { loadMapLibre, rasterStyle, vectorStyle, type MapLibre } from "./basemap";
 import { boundsOf, coordinate, createPinElement, lngLat, partialLine, pinEmoji, reducedMotion, type LatLng } from "./map-utils";
 import { useDialog } from "./use-dialog";
@@ -84,6 +85,7 @@ export const MapView = defineComponent({
   }),
   description: "Street map fitted to its markers. route draws the road path in marker order; selected holds the clicked marker's label.",
   component: function MapComponent({ props, statementId }) {
+    const { t } = useLocale();
     const streaming = useIsStreaming();
     const fallbackId = useId();
     const selection = useStateField(statementId ?? `map-${fallbackId}`, props.selected);
@@ -263,9 +265,14 @@ export const MapView = defineComponent({
       return () => cancelAnimationFrame(frame);
     }, [expanded]);
 
-    const routeNote = routeKind === "street" ? "The line follows streets (OSRM / OpenStreetMap, driving profile); it is an overview, not turn-by-turn directions."
-      : routeKind === "none" ? "" : "The line joins the places in order. Street routing is loading or unavailable.";
-    const routeStatus = { street: "Street route loaded.", overview: "Street routing unavailable. Showing direct connections.", loading: "Street route loading.", none: "" }[routeKind];
+    const routeNote = routeKind === "street" ? t("map.routeStreet")
+      : routeKind === "none" ? "" : t("map.routeOverview");
+    const routeStatus = {
+      street: t("map.routeStatus.street"),
+      overview: t("map.routeStatus.overview"),
+      loading: t("map.routeStatus.loading"),
+      none: "",
+    }[routeKind];
 
     return (
       <div className="iui-map-slot" style={{ minHeight: height }}>
@@ -275,30 +282,30 @@ export const MapView = defineComponent({
           style={expanded ? undefined : { height }}
           role={expanded ? "dialog" : "region"}
           aria-modal={expanded || undefined}
-          aria-label="Map"
+          aria-label={t("map.aria")}
           tabIndex={expanded ? -1 : undefined}
         >
           <div className="iui-map-surface" ref={surface} />
           <div className="iui-map-top-left">
             {categories.length > 1 && (
               <label className="iui-map-pill iui-map-filter">
-                <select aria-label="Filter places" value={group} onChange={(event) => setGroup(event.target.value)}>
-                  <option value="all">All places</option>
+                <select aria-label={t("map.filterAria")} value={group} onChange={(event) => setGroup(event.target.value)}>
+                  <option value="all">{t("map.allPlaces")}</option>
                   {categories.map((category) => <option key={category} value={category}>{category}</option>)}
                 </select>
                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
               </label>
             )}
-            <button className="iui-map-pill iui-map-recenter" type="button" aria-label="Show every place" onClick={() => {
+            <button className="iui-map-pill iui-map-recenter" type="button" aria-label={t("map.showAll")} onClick={() => {
               if (fitPoints.current.length) map.current?.fitBounds(boundsOf(fitPoints.current), { padding: { top: 55, left: 34, bottom: 35, right: 40 }, maxZoom: 14 });
             }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m4.5 4.5 15 5a1 1 0 0 1 0 1.9l-6.1 2-2 6.1a1 1 0 0 1-1.9 0l-5-15z"/></svg></button>
-            <button className="iui-map-info" type="button" aria-label="About this map" aria-expanded={infoOpen} onClick={() => setInfoOpen(!infoOpen)}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9v5"/><circle cx="10" cy="6.3" r=".6" fill="currentColor" stroke="none"/></svg></button>
+            <button className="iui-map-info" type="button" aria-label={t("map.about")} aria-expanded={infoOpen} onClick={() => setInfoOpen(!infoOpen)}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9v5"/><circle cx="10" cy="6.3" r=".6" fill="currentColor" stroke="none"/></svg></button>
           </div>
-          <button className="iui-map-pill iui-map-expand" type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? "Collapse" : "Expand"}<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M12 4h4v4M8 16H4v-4M16 12v4h-4M4 8V4h4"/></svg></button>
-          {infoOpen && <div className="iui-map-note">Drag to explore and use + and − to zoom. Select a place to highlight it. {routeNote}</div>}
-          {routeKind === "overview" && <div className="iui-map-overview">Route overview</div>}
+          <button className="iui-map-pill iui-map-expand" type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? t("map.collapse") : t("map.expand")}<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M12 4h4v4M8 16H4v-4M16 12v4h-4M4 8V4h4"/></svg></button>
+          {infoOpen && <div className="iui-map-note">{t("map.note")} {routeNote}</div>}
+          {routeKind === "overview" && <div className="iui-map-overview">{t("map.overview")}</div>}
           <span className="iui-map-status" role="status">{routeStatus}</span>
-          {mapError && <div className="iui-map-error" role="status">Map tiles are temporarily unavailable. The places are still shown.</div>}
+          {mapError && <div className="iui-map-error" role="status">{t("map.tilesError")}</div>}
         </div>
       </div>
     );

@@ -1,6 +1,6 @@
 "use client";
-import "@/lib/components/math-inline";
 import "@/lib/devtools";
+import "@/lib/components/math-inline";
 import "@openuidev/react-ui/styles/index.css";
 
 import { AgentInterface, fetchLLM, openAIConversationMessageFormat, openAIResponsesAdapter } from "@openuidev/react-ui";
@@ -11,6 +11,7 @@ import { withBase } from "@/lib/base-path";
 import { localChatStorage, SaveMessages } from "@/lib/chat-storage";
 import { chessLibrary } from "@/lib/chess/library";
 import { webUrl } from "@/lib/components/style";
+import { Inspector } from "@/lib/inspector";
 import { ThemeProvider } from "@openuidev/intelligent-ui-library";
 
 // Same URL guard as the main chat: only http(s) opens, in a new tab without an opener.
@@ -67,6 +68,7 @@ export default function ChessCoach() {
           />
           <SaveMessages prefix="chess" />
         </AgentInterface>
+        <Inspector mode="light" />
       </div>
     </ThemeProvider>
   );

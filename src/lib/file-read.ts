@@ -4,6 +4,7 @@
 // which extracts their text on the server (no parser libraries in the client bundle).
 
 import { withBase } from "./base-path";
+import { t } from "./i18n";
 import {
   MAX_FILE_BYTES,
   MAX_IMAGE_DATAURL_CHARS,
@@ -86,7 +87,9 @@ async function extractWithServer(
     | { text?: unknown; truncated?: unknown; error?: { message?: string } }
     | null;
   if (!response.ok || typeof data?.text !== "string") {
-    throw new Error(data?.error?.message || `${label} 解析失败（HTTP ${response.status}）`);
+    throw new Error(
+      data?.error?.message || t("fileRead.parseFailed", { kind: label, status: response.status }),
+    );
   }
   // The server caps its own output too; enforce the client budget regardless.
   return truncateText(data.text);
@@ -113,7 +116,7 @@ async function decodeImage(file: File): Promise<DecodedImage> {
     const image = await new Promise<HTMLImageElement>((resolve, reject) => {
       const element = new Image();
       element.onload = () => resolve(element);
-      element.onerror = () => reject(new Error("图片解码失败"));
+      element.onerror = () => reject(new Error(t("fileRead.decodeFailed")));
       element.src = objectUrl;
     });
     return {
@@ -156,7 +159,7 @@ async function compressImage(file: File): Promise<{ imageUrl: string; mimeType: 
       }
       scale *= 0.7;
     }
-    throw new Error("图片过大，压缩后仍超出大小限制");
+    throw new Error(t("fileRead.imageTooLarge"));
   } finally {
     decoded.close();
   }
@@ -167,10 +170,10 @@ export async function readAttachedFile(file: File, id: string): Promise<PendingF
   const base = { id, name: file.name, size: file.size };
 
   if (file.size === 0) {
-    return { ...base, status: "error", error: "文件为空" };
+    return { ...base, status: "error", error: t("fileRead.empty") };
   }
   if (file.size > MAX_FILE_BYTES) {
-    return { ...base, status: "error", error: "文件超过 10 MB 上限" };
+    return { ...base, status: "error", error: t("fileRead.tooLarge") };
   }
 
   try {
@@ -180,17 +183,17 @@ export async function readAttachedFile(file: File, id: string): Promise<PendingF
     }
 
     if (isPdfFile(file)) {
-      const { text, truncated } = await extractWithServer(file, "PDF");
+      const { text, truncated } = await extractWithServer(file, t("fileRead.kind.pdf"));
       if (!text.trim()) {
-        return { ...base, status: "error", error: "未从 PDF 中提取到文字（可能是扫描件图片）" };
+        return { ...base, status: "error", error: t("fileRead.pdfEmpty") };
       }
       return { ...base, status: "ready", kind: "pdf", text, chars: text.length, truncated };
     }
 
     if (isOfficeFile(file)) {
-      const { text, truncated } = await extractWithServer(file, "Office 文档");
+      const { text, truncated } = await extractWithServer(file, t("fileRead.kind.office"));
       if (!text.trim()) {
-        return { ...base, status: "error", error: "未从文档中提取到文字（可能是空文档或纯图片内容）" };
+        return { ...base, status: "error", error: t("fileRead.officeEmpty") };
       }
       return { ...base, status: "ready", kind: "office", text, chars: text.length, truncated };
     }
@@ -199,7 +202,7 @@ export async function readAttachedFile(file: File, id: string): Promise<PendingF
       const raw = await decodeTextFile(file);
       const { text, truncated } = truncateText(raw);
       if (!text.trim()) {
-        return { ...base, status: "error", error: "文件内容为空" };
+        return { ...base, status: "error", error: t("fileRead.textEmpty") };
       }
       return { ...base, status: "ready", kind: "text", text, chars: text.length, truncated };
     }
@@ -207,13 +210,13 @@ export async function readAttachedFile(file: File, id: string): Promise<PendingF
     return {
       ...base,
       status: "error",
-      error: "暂不支持此类型，请选择文本、代码、CSV/JSON、PDF、Word/Excel/PPT 或图片文件",
+      error: t("fileRead.unsupported"),
     };
   } catch (err) {
     return {
       ...base,
       status: "error",
-      error: err instanceof Error ? err.message : "读取文件失败",
+      error: err instanceof Error ? err.message : t("fileRead.failed"),
     };
   }
 }

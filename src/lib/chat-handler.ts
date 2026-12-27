@@ -1,5 +1,6 @@
 import { hasAllowedOrigin } from "@/lib/same-origin";
 import { anthropicUrl, openaiBaseUrl, parseModelConfig, protocolOption, type ModelConfig } from "@/lib/model-config";
+import { readStoredModelConfig } from "@/lib/server-model-config";
 import { generateSystemPrompt, type LibrarySpec } from "@openuidev/lang-core";
 import type { PromptOptions } from "@openuidev/react-lang";
 import OpenAI from "openai";
@@ -37,7 +38,13 @@ const DEFAULT_CLOUD_MODEL = process.env.THESYS_MODEL ?? "openai/gpt-6.1-sol";
 
 /** The configured provider and default model, shown in the app's Settings page. */
 export function chatBackendConfig() {
-  if (!direct) return { provider: "OpenUI Gateway", model: DEFAULT_CLOUD_MODEL };
+  if (!direct) {
+    // Without a Gateway key there is no server default model configured.
+    return {
+      provider: "OpenUI Gateway",
+      model: process.env.THESYS_API_KEY ? DEFAULT_CLOUD_MODEL : "",
+    };
+  }
   let provider = direct.name;
   try {
     provider = new URL(direct.baseURL).host;
@@ -436,6 +443,10 @@ export function createChatHandler(librarySpec: LibrarySpec, promptOptions: Promp
       input = null;
     }
     if (!input) return Response.json({ error: { message: "messages must be a non-empty array" } }, { status: 400 });
+
+    // A browser without a saved local config (or one that hasn't loaded it
+    // yet) uses the endpoint persisted by Settings on the server.
+    if (!modelConfig) modelConfig = await readStoredModelConfig();
 
     const hasImages = input.some((item) => {
       const content = (item as { content?: unknown }).content;

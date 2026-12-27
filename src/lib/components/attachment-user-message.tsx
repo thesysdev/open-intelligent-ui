@@ -3,6 +3,7 @@
 import { GenUIUserMessage, type UserMessageComponent } from "@openuidev/react-ui";
 import { FileText, Image as ImageIcon } from "lucide-react";
 import { extractUserContent, imageSource, splitAttachmentMessage } from "@/lib/attachments";
+import { useLocale } from "@/lib/locale-context";
 
 /**
  * Renders user messages that carry attachments as compact file cards and image
@@ -10,6 +11,7 @@ import { extractUserContent, imageSource, splitAttachmentMessage } from "@/lib/a
  * the built-in GenUIUserMessage so OpenUI form-state messages keep working.
  */
 export const AttachmentUserMessage: UserMessageComponent = ({ message }) => {
+  const { t } = useLocale();
   const { text: messageText, images } = extractUserContent(message.content);
   const parsed = messageText ? splitAttachmentMessage(messageText) : null;
 
@@ -27,7 +29,7 @@ export const AttachmentUserMessage: UserMessageComponent = ({ message }) => {
               <img
                 key={`${image.filename ?? "image"}-${index}`}
                 src={imageSource(image)}
-                alt={image.filename ?? `图片 ${index + 1}`}
+                alt={image.filename ?? t("attachment.imageAlt", { index: index + 1 })}
                 className="attachment-user-message__image"
               />
             ))}
@@ -44,7 +46,7 @@ export const AttachmentUserMessage: UserMessageComponent = ({ message }) => {
                   {file.name}
                 </span>
                 <span className="attachment-user-message__file-tag">
-                  {file.kind === "image" ? "图片已随消息发送" : "文件内容已随消息发送"}
+                  {file.kind === "image" ? t("attachment.imageSent") : t("attachment.fileSent")}
                 </span>
               </div>
             ))}

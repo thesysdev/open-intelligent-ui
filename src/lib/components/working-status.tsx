@@ -4,17 +4,19 @@ import { useThread, useThreadList } from "@openuidev/react-headless";
 import { Brain } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useReasoning } from "@/lib/reasoning-store";
+import { useLocale } from "@/lib/locale-context";
+import type { MessageKey } from "@/lib/i18n";
 import "./working.css";
 
 // Sits in the composer slot right above the input while the selected thread is
 // generating. Replaces the package's plain "Working" row with an animated
 // indicator and, when the model streams a chain of thought, a live preview.
 
-const HINTS = [
-  "Understanding your request",
-  "Connecting the pieces",
-  "Shaping the answer",
-  "Adding the finishing touches",
+const HINT_KEYS: MessageKey[] = [
+  "working.hint.understanding",
+  "working.hint.connecting",
+  "working.hint.shaping",
+  "working.hint.finishing",
 ];
 const HINT_INTERVAL_MS = 2600;
 
@@ -26,6 +28,7 @@ function formatElapsed(totalSeconds: number) {
 }
 
 export function WorkingStatus() {
+  const { t } = useLocale();
   const isRunning = useThread((s) => s.isRunning);
   const messages = useThread((s) => s.messages);
   const selectedThreadId = useThreadList((s) => s.selectedThreadId);
@@ -54,7 +57,7 @@ export function WorkingStatus() {
   useEffect(() => {
     if (!isRunning) return;
     setHintIndex(0);
-    const timer = window.setInterval(() => setHintIndex((index) => (index + 1) % HINTS.length), HINT_INTERVAL_MS);
+    const timer = window.setInterval(() => setHintIndex((index) => (index + 1) % HINT_KEYS.length), HINT_INTERVAL_MS);
     return () => window.clearInterval(timer);
   }, [isRunning, selectedThreadId]);
 
@@ -74,14 +77,14 @@ export function WorkingStatus() {
   if (!isRunning) return null;
 
   return (
-    <div className="working-status" role="status" aria-label="Working">
+    <div className="working-status" role="status" aria-label={t("working.aria")}>
       <div className="working-status__bar">
         <span className="working-status__orb" aria-hidden="true">
           <span className="working-status__orb-ring" />
           <span className="working-status__orb-core" />
         </span>
         <span className="working-status__label" aria-hidden="true">
-          Working
+          {t("working.label")}
           <span className="working-status__dots">
             <i />
             <i />
@@ -89,7 +92,7 @@ export function WorkingStatus() {
           </span>
         </span>
         <span className="working-status__hint" key={hintIndex} aria-hidden="true">
-          {HINTS[hintIndex] ?? HINTS[0]}
+          {t(HINT_KEYS[hintIndex] ?? HINT_KEYS[0])}
         </span>
         <span className="working-status__elapsed" aria-hidden="true">
           {formatElapsed(elapsed)}
@@ -99,8 +102,8 @@ export function WorkingStatus() {
         <div className="working-status__thought">
           <div className="working-status__thought-head">
             <Brain size={14} aria-hidden="true" />
-            <span>Thinking process</span>
-            <span className="working-status__thought-meta">live</span>
+            <span>{t("working.thinking")}</span>
+            <span className="working-status__thought-meta">{t("working.live")}</span>
           </div>
           <div className="working-status__thought-body" ref={bodyRef}>
             {thoughtText}

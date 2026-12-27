@@ -1,6 +1,6 @@
 "use client";
-import "@/lib/components/math-inline";
 import "@/lib/devtools";
+import "@/lib/components/math-inline";
 import "@openuidev/react-ui/styles/index.css";
 
 import {
@@ -15,24 +15,34 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SwitchGroup,
+  SwitchItem,
+  useThemeModePreference,
   type AssistantMessageComponent,
+  type ThemeModePreference,
 } from "@openuidev/react-ui";
 import type { ActionEvent } from "@openuidev/react-lang";
 import {
   ChartColumn,
   ChefHat,
+  Cpu,
   Dog,
   Drum,
   Eye,
   EyeOff,
   Hammer,
   MapPinned,
+  Monitor,
+  Moon,
+  Palette,
   Plane,
   RefreshCw,
   Settings,
+  Sun,
   UtensilsCrossed,
+  Wrench,
 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { runLibraryAction } from "@/lib/actions";
 import { withBase } from "@/lib/base-path";
 import { localChatStorage, SaveMessages } from "@/lib/chat-storage";
@@ -41,19 +51,30 @@ import { RepairedAssistantMessage } from "@/lib/components/assistant-message";
 import { FileComposer } from "@/lib/components/file-composer";
 import { webUrl } from "@/lib/components/style";
 import { WorkingStatus } from "@/lib/components/working-status";
+import { LOCALE_OPTIONS, type MessageKey } from "@/lib/i18n";
+import { Inspector } from "@/lib/inspector";
+import { useShowInspector } from "@/lib/inspector-settings";
 import { library } from "@/lib/library";
+import { useLocale } from "@/lib/locale-context";
 import {
   isHttpUrl,
   isModelProtocol,
   MODEL_PROTOCOLS,
-  modelConfigError,
+  modelConfigErrorKey,
   normalizeBaseUrl,
   protocolOption,
   type ModelConfig,
+  type ModelConfigErrorKey,
   type ModelProtocol,
 } from "@/lib/model-config";
 import { isValidModelId } from "@/lib/model-id";
-import { modelFetch, readModelConfig, writeModelConfig } from "@/lib/model-settings";
+import {
+  fetchServerModelConfig,
+  modelFetch,
+  readModelConfig,
+  saveServerModelConfig,
+  writeModelConfig,
+} from "@/lib/model-settings";
 import { createReasoningStreamAdapter, tagResponseThread } from "@/lib/reasoning-adapter";
 import { reasoning } from "@/lib/reasoning-store";
 import { ThemeProvider } from "@openuidev/intelligent-ui-library";
@@ -71,15 +92,15 @@ if (typeof window !== "undefined") {
 
 // The examples OpenUI uses across its marketing: the homepage showcase (KALLAX, Kyoto),
 // the README video (San Francisco) and the Intelligent UI blog posts (the rest).
-const starters = [
-  { displayText: "Build an IKEA KALLAX", prompt: "I just bought an IKEA KALLAX. Can you walk me through building it?", icon: <Hammer size={16} /> },
-  { displayText: "Plan a day in San Francisco", prompt: "I'm in San Francisco for a day, plan a sightseeing route for me", icon: <MapPinned size={16} /> },
-  { displayText: "Visit Kyoto in November", prompt: "Plan a slow four-day trip to Kyoto in November, with temples, gardens and a map", icon: <Plane size={16} /> },
-  { displayText: "Plan a dinner menu", prompt: "Plan a dinner menu for friends, with a shopping list that scales with the number of guests", icon: <UtensilsCrossed size={16} /> },
-  { displayText: "Cook a slow-roasted lamb", prompt: "Walk me through a slow-roasted lamb shoulder with potatoes and herbs", icon: <ChefHat size={16} /> },
-  { displayText: "Design a dog vest", prompt: "Make a moodboard for a dog vest, with material options and colour choices", icon: <Dog size={16} /> },
-  { displayText: "Build a sales dashboard", prompt: "Build an analytics dashboard over demo sales data, with a chart and a what-if scenario slider", icon: <ChartColumn size={16} /> },
-  { displayText: "Jam in a drum lab", prompt: "Make a drum lab I can play: a 16-step sequencer with tempo, swing and a few performance pads", icon: <Drum size={16} /> },
+const starterDefs: { displayKey: MessageKey; promptKey: MessageKey; icon: ReactNode }[] = [
+  { displayKey: "starters.kallax", promptKey: "starters.kallaxPrompt", icon: <Hammer size={16} /> },
+  { displayKey: "starters.sf", promptKey: "starters.sfPrompt", icon: <MapPinned size={16} /> },
+  { displayKey: "starters.kyoto", promptKey: "starters.kyotoPrompt", icon: <Plane size={16} /> },
+  { displayKey: "starters.dinner", promptKey: "starters.dinnerPrompt", icon: <UtensilsCrossed size={16} /> },
+  { displayKey: "starters.lamb", promptKey: "starters.lambPrompt", icon: <ChefHat size={16} /> },
+  { displayKey: "starters.vest", promptKey: "starters.vestPrompt", icon: <Dog size={16} /> },
+  { displayKey: "starters.dashboard", promptKey: "starters.dashboardPrompt", icon: <ChartColumn size={16} /> },
+  { displayKey: "starters.drum", promptKey: "starters.drumPrompt", icon: <Drum size={16} /> },
 ];
 
 const baseLlm = fetchLLM({
@@ -128,15 +149,59 @@ const AssistantMessage: AssistantMessageComponent = ({ message }) => (
 // Pinned to the bottom of the sidebar. SidebarItem handles the collapsed rail
 // (icon only, with a tooltip) and closing the drawer on mobile.
 function SettingsButton() {
+  const { t } = useLocale();
   return (
     <AgentInterface.SidebarItem icon={<Settings size="1em" strokeWidth={2} />} path="settings">
-      Settings
+      {t("sidebar.settings")}
     </AgentInterface.SidebarItem>
   );
 }
 
+// Icon-only theme choices shown in Settings. The labels are read by assistive
+// technology and on hover; the buttons themselves show only the icon.
+const themeOptions: { id: ThemeModePreference; labelKey: MessageKey; icon: ReactNode }[] = [
+  { id: "system", labelKey: "settings.theme.system", icon: <Monitor size="1em" strokeWidth={2} aria-hidden="true" /> },
+  { id: "light", labelKey: "settings.theme.light", icon: <Sun size="1em" strokeWidth={2} aria-hidden="true" /> },
+  { id: "dark", labelKey: "settings.theme.dark", icon: <Moon size="1em" strokeWidth={2} aria-hidden="true" /> },
+];
+
+type SettingsCategory = "appearance" | "model" | "developer";
+
+const settingsCategories: { id: SettingsCategory; labelKey: MessageKey; icon: ReactNode }[] = [
+  { id: "appearance", labelKey: "settings.categories.appearance", icon: <Palette size="1em" strokeWidth={2} aria-hidden="true" /> },
+  { id: "model", labelKey: "settings.categories.model", icon: <Cpu size="1em" strokeWidth={2} aria-hidden="true" /> },
+  { id: "developer", labelKey: "settings.categories.developer", icon: <Wrench size="1em" strokeWidth={2} aria-hidden="true" /> },
+];
+
+const protocolDescriptionKeys: Record<ModelProtocol, MessageKey> = {
+  "openai-chat": "settings.protocol.openaiChat.description",
+  "openai-responses": "settings.protocol.openaiResponses.description",
+  anthropic: "settings.protocol.anthropic.description",
+};
+
+const configErrorKeys: Record<ModelConfigErrorKey, MessageKey> = {
+  protocol: "settings.error.protocol",
+  baseUrlRequired: "settings.error.baseUrlRequired",
+  baseUrlInvalid: "settings.error.baseUrlInvalid",
+  apiKeyRequired: "settings.error.apiKeyRequired",
+  modelRequired: "settings.error.modelRequired",
+  modelInvalid: "settings.error.modelInvalid",
+};
+
 // The endpoint the model uses. Saved in this browser; the next message picks it up.
-function SettingsPage() {
+function SettingsPage({
+  themePreference,
+  onThemePreferenceChange,
+}: {
+  themePreference: ThemeModePreference;
+  onThemePreferenceChange: (next: ThemeModePreference) => void;
+}) {
+  const { locale, setLocale, t } = useLocale();
+  const [showInspector, setShowInspector] = useShowInspector();
+  const inspectorAvailable = process.env.NODE_ENV !== "production";
+  const [category, setCategory] = useState<SettingsCategory>("appearance");
+  const categories = settingsCategories.filter((item) => item.id !== "developer" || inspectorAvailable);
+  const activeCategory = categories.some((item) => item.id === category) ? category : "appearance";
   const [server, setServer] = useState<{ provider: string; model: string } | null>(null);
   const [hasCustom, setHasCustom] = useState(false);
   const [protocol, setProtocol] = useState<ModelProtocol>("openai-chat");
@@ -151,14 +216,17 @@ function SettingsPage() {
   const [status, setStatus] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
-    const saved = readModelConfig();
-    if (saved) {
+    const apply = (config: ModelConfig) => {
       setHasCustom(true);
-      setProtocol(saved.protocol);
-      setBaseUrl(saved.baseUrl);
-      setApiKey(saved.apiKey);
-      setModel(saved.model);
-    }
+      setProtocol(config.protocol);
+      setBaseUrl(config.baseUrl);
+      setApiKey(config.apiKey);
+      setModel(config.model);
+    };
+
+    const saved = readModelConfig();
+    if (saved) apply(saved);
+
     let cancelled = false;
     fetch(withBase("/api/chat"))
       .then((res) => (res.ok ? res.json() : null))
@@ -169,6 +237,20 @@ function SettingsPage() {
       .catch(() => {
         // No server config to show; a custom endpoint still works.
       });
+
+    // The server copy survives restarts and is shared across browsers; it wins
+    // over this browser's cached copy. An existing browser-only config is
+    // uploaded once so it persists too.
+    void fetchServerModelConfig().then(({ ok, config }) => {
+      if (cancelled) return;
+      if (config) {
+        writeModelConfig(config);
+        apply(config);
+      } else if (ok && saved) {
+        void saveServerModelConfig(saved);
+      }
+    });
+
     return () => {
       cancelled = true;
     };
@@ -180,7 +262,8 @@ function SettingsPage() {
     apiKey: apiKey.trim(),
     model: model.trim(),
   };
-  const validationError = modelConfigError(draft);
+  const validationErrorKey = modelConfigErrorKey(draft);
+  const validationError = validationErrorKey ? t(configErrorKeys[validationErrorKey]) : null;
   const showErrors = triedSave && validationError !== null;
   const option = protocolOption(protocol);
   const modelFromList = models.includes(draft.model) ? draft.model : "";
@@ -199,15 +282,30 @@ function SettingsPage() {
     edited();
   };
 
+  const modelListError = (error?: { message?: string; code?: string; status?: number | null }): string => {
+    switch (error?.code) {
+      case "notFound":
+        return t("settings.error.modelsNotSupported", { status: error.status ?? 404 });
+      case "auth":
+        return t("settings.error.modelsAuth");
+      case "rateLimit":
+        return t("settings.error.modelsRateLimit");
+      case "timeout":
+        return t("settings.error.modelsTimeout");
+      default:
+        return error?.message ?? t("settings.error.couldNotLoadModels");
+    }
+  };
+
   const loadModels = async () => {
     setStatus(null);
     setModelsError("");
     if (!draft.baseUrl || !isHttpUrl(draft.baseUrl)) {
-      setModelsError("Enter a Base URL that starts with http:// or https:// first.");
+      setModelsError(t("settings.error.baseUrlFirst"));
       return;
     }
     if (!draft.apiKey) {
-      setModelsError("Enter an API key first.");
+      setModelsError(t("settings.error.apiKeyFirst"));
       return;
     }
     setLoadingModels(true);
@@ -217,25 +315,28 @@ function SettingsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ protocol, baseUrl: draft.baseUrl, apiKey: draft.apiKey }),
       });
-      const data = (await response.json()) as { models?: string[]; error?: { message?: string } };
+      const data = (await response.json()) as {
+        models?: string[];
+        error?: { message?: string; code?: string; status?: number | null };
+      };
       if (!response.ok || !Array.isArray(data.models)) {
         setModels([]);
-        setModelsError(data.error?.message ?? "Could not load the model list.");
+        setModelsError(modelListError(data.error));
         return;
       }
       setModels(data.models);
       if (data.models.length === 0) {
-        setModelsError("The endpoint returned no models. Type a model id instead.");
+        setModelsError(t("settings.error.noModels"));
       }
     } catch {
       setModels([]);
-      setModelsError("Could not load the model list.");
+      setModelsError(t("settings.error.couldNotLoadModels"));
     } finally {
       setLoadingModels(false);
     }
   };
 
-  const onSave = (event: FormEvent<HTMLFormElement>) => {
+  const onSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setTriedSave(true);
     if (validationError) {
@@ -247,10 +348,15 @@ function SettingsPage() {
     setApiKey(draft.apiKey);
     setModel(draft.model);
     setHasCustom(true);
-    setStatus({ kind: "success", text: `Saved. New messages will use ${draft.model}.` });
+    const persisted = await saveServerModelConfig(draft);
+    setStatus(
+      persisted
+        ? { kind: "success", text: t("settings.saved", { model: draft.model }) }
+        : { kind: "error", text: t("settings.error.serverSaveFailed") },
+    );
   };
 
-  const useServerDefault = () => {
+  const useServerDefault = async () => {
     writeModelConfig(null);
     setBaseUrl("");
     setApiKey("");
@@ -259,40 +365,159 @@ function SettingsPage() {
     setModelsError("");
     setTriedSave(false);
     setHasCustom(false);
-    setStatus({ kind: "success", text: "Using the server default." });
+    const cleared = await saveServerModelConfig(null);
+    setStatus(
+      cleared
+        ? { kind: "success", text: t("settings.usingServerDefault") }
+        : { kind: "error", text: t("settings.error.serverClearFailed") },
+    );
   };
 
   return (
     <div className="settings-page">
       <div className="settings-page__inner">
         <header className="settings-page__header">
-          <h1 className="settings-page__title">Settings</h1>
-          <p className="settings-page__subtitle">
-            Point the chat at any model endpoint. The choice is kept in this browser and applied to the next message.
-          </p>
+          <h1 className="settings-page__title">{t("settings.title")}</h1>
+          <p className="settings-page__subtitle">{t("settings.subtitle")}</p>
         </header>
 
-        <form className="settings-card" onSubmit={onSave} noValidate>
+        <div className="settings-layout">
+          <nav className="settings-nav" aria-label={t("settings.categories.label")}>
+            {categories.map((item) => {
+              const active = activeCategory === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`settings-nav__item${active ? " settings-nav__item--active" : ""}`}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setCategory(item.id)}
+                >
+                  <span className="settings-nav__icon" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  <span>{t(item.labelKey)}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="settings-content">
+            {activeCategory === "appearance" ? (
+              <>
+                <section className="settings-card" aria-labelledby="settings-theme-title">
           <div className="settings-card__header">
-            <h2 className="settings-card__title">Model endpoint</h2>
+            <h2 className="settings-card__title" id="settings-theme-title">
+              {t("settings.theme.title")}
+            </h2>
+            <p className="settings-card__description">{t("settings.theme.description")}</p>
+          </div>
+          <div className="settings-theme" role="group" aria-labelledby="settings-theme-title">
+            {themeOptions.map((option) => {
+              const selected = themePreference === option.id;
+              const label = t(option.labelKey);
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={`settings-theme__option${selected ? " settings-theme__option--selected" : ""}`}
+                  aria-label={label}
+                  aria-pressed={selected}
+                  title={label}
+                  onClick={() => onThemePreferenceChange(option.id)}
+                >
+                  {option.icon}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="settings-card" aria-labelledby="settings-language-title">
+          <div className="settings-card__header">
+            <h2 className="settings-card__title" id="settings-language-title">
+              {t("settings.language.title")}
+            </h2>
+            <p className="settings-card__description">{t("settings.language.description")}</p>
+          </div>
+          <div className="settings-field">
+            <label className="settings-field__label" htmlFor="settings-language">
+              {t("settings.language.label")}
+            </label>
+            <Select
+              value={locale}
+              onValueChange={(next) => {
+                if (next === "zh" || next === "en") setLocale(next);
+              }}
+            >
+              <SelectTrigger
+                id="settings-language"
+                size="sm"
+                className="settings-select"
+                aria-label={t("settings.language.label")}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="start" className="settings-select__content">
+                {LOCALE_OPTIONS.map((item) => (
+                  <SelectItem key={item.id} value={item.id}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+                </section>
+              </>
+            ) : null}
+
+            {activeCategory === "developer" && inspectorAvailable ? (
+          <section className="settings-card" aria-labelledby="settings-inspector-title">
+            <div className="settings-card__header">
+              <h2 className="settings-card__title" id="settings-inspector-title">
+                {t("settings.inspector.title")}
+              </h2>
+              <p className="settings-card__description">{t("settings.inspector.description")}</p>
+            </div>
+            <SwitchGroup variant="sunk">
+              <SwitchItem
+                label={t("settings.inspector.show")}
+                description={t("settings.inspector.showHint")}
+                checked={showInspector}
+                onChange={setShowInspector}
+              />
+            </SwitchGroup>
+          </section>
+            ) : null}
+
+            {activeCategory === "model" ? (
+              <form className="settings-card" onSubmit={onSave} noValidate>
+          <div className="settings-card__header">
+            <h2 className="settings-card__title">{t("settings.model.title")}</h2>
             <p className="settings-card__description">
               {server?.model ? (
                 <>
-                  The server default is <strong>{server.model}</strong>
-                  {server.provider ? ` via ${server.provider}` : ""}. Saving below overrides it for this browser.
+                  {t("settings.model.serverDefaultPrefix")} <strong>{server.model}</strong>
+                  {server.provider ? t("settings.model.serverVia", { provider: server.provider }) : ""}
+                  {t("settings.model.serverDefaultSuffix")}
                 </>
               ) : (
-                "Enter the endpoint and key your model provider gives you."
+                t("settings.model.enterEndpoint")
               )}
             </p>
           </div>
 
           <div className="settings-field">
             <label className="settings-field__label" htmlFor="settings-protocol">
-              Protocol
+              {t("settings.protocol.label")}
             </label>
             <Select value={protocol} onValueChange={onProtocolChange}>
-              <SelectTrigger id="settings-protocol" size="sm" className="settings-select" aria-label="Protocol">
+              <SelectTrigger
+                id="settings-protocol"
+                size="sm"
+                className="settings-select"
+                aria-label={t("settings.protocol.label")}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent align="start" className="settings-select__content">
@@ -303,12 +528,12 @@ function SettingsPage() {
                 ))}
               </SelectContent>
             </Select>
-            <p className="settings-field__hint">{option.description}</p>
+            <p className="settings-field__hint">{t(protocolDescriptionKeys[protocol])}</p>
           </div>
 
           <div className="settings-field">
             <label className="settings-field__label" htmlFor="settings-base-url">
-              Base URL
+              {t("settings.baseUrl.label")}
             </label>
             <Input
               id="settings-base-url"
@@ -328,14 +553,14 @@ function SettingsPage() {
             />
             <p className="settings-field__hint">
               {protocol === "anthropic"
-                ? "Anthropic's API root. /v1 is added if you leave it off."
-                : "The OpenAI-compatible API root, usually ending in /v1."}
+                ? t("settings.baseUrl.hintAnthropic")
+                : t("settings.baseUrl.hintOpenAI")}
             </p>
           </div>
 
           <div className="settings-field">
             <label className="settings-field__label" htmlFor="settings-api-key">
-              API key
+              {t("settings.apiKey.label")}
             </label>
             <div className="settings-field__control">
               <Input
@@ -358,25 +583,23 @@ function SettingsPage() {
                 size="2-extra-small"
                 variant="tertiary"
                 icon={showKey ? <EyeOff size="1em" /> : <Eye size="1em" />}
-                aria-label={showKey ? "Hide API key" : "Show API key"}
+                aria-label={showKey ? t("settings.apiKey.hide") : t("settings.apiKey.show")}
                 onClick={() => setShowKey((visible) => !visible)}
               />
             </div>
-            <p className="settings-field__hint">
-              Kept in this browser and sent only to this app&apos;s server to call your endpoint.
-            </p>
+            <p className="settings-field__hint">{t("settings.apiKey.hint")}</p>
           </div>
 
           <div className="settings-field">
             <label className="settings-field__label" htmlFor="settings-model">
-              Model
+              {t("settings.model.label")}
             </label>
             <div className="settings-field__row">
               <Input
                 id="settings-model"
                 size="small"
                 value={model}
-                placeholder="e.g. gpt-4.1-mini"
+                placeholder={t("settings.model.placeholder")}
                 spellCheck={false}
                 autoComplete="off"
                 hasError={showErrors && (!draft.model || !isValidModelId(draft.model))}
@@ -393,7 +616,7 @@ function SettingsPage() {
                 disabled={loadingModels}
                 onClick={loadModels}
               >
-                {loadingModels ? "Loading" : "Load models"}
+                {loadingModels ? t("settings.model.loading") : t("settings.model.loadModels")}
               </Button>
             </div>
             {models.length > 0 ? (
@@ -404,8 +627,12 @@ function SettingsPage() {
                   edited();
                 }}
               >
-                <SelectTrigger size="sm" className="settings-select" aria-label="Choose a model from the list">
-                  <SelectValue placeholder={`Choose from ${models.length} models`} />
+                <SelectTrigger
+                  size="sm"
+                  className="settings-select"
+                  aria-label={t("settings.model.chooseListAria")}
+                >
+                  <SelectValue placeholder={t("settings.model.chooseFrom", { count: models.length })} />
                 </SelectTrigger>
                 <SelectContent align="start" className="settings-select__content">
                   {models.map((id) => (
@@ -421,20 +648,22 @@ function SettingsPage() {
                 {modelsError}
               </p>
             ) : models.length > 0 ? (
-              <p className="settings-field__hint">{models.length} models loaded. Pick one or type a model id.</p>
+              <p className="settings-field__hint">
+                {t("settings.model.loadedHint", { count: models.length })}
+              </p>
             ) : (
-              <p className="settings-field__hint">Type a model id, or load the list from the endpoint.</p>
+              <p className="settings-field__hint">{t("settings.model.typeHint")}</p>
             )}
           </div>
 
           <div className="settings-card__footer">
             <div className="settings-card__actions">
               <Button type="submit" size="small" variant="primary">
-                Save
+                {t("settings.save")}
               </Button>
               {hasCustom ? (
                 <Button type="button" size="small" variant="tertiary" onClick={useServerDefault}>
-                  Use server default
+                  {t("settings.useServerDefault")}
                 </Button>
               ) : null}
             </div>
@@ -448,16 +677,35 @@ function SettingsPage() {
             ) : null}
           </div>
         </form>
+            ) : null}
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
 export default function Home() {
+  const { preference, setPreference, mode } = useThemeModePreference();
+  const { t } = useLocale();
+  const starters = starterDefs.map((starter) => ({
+    displayText: t(starter.displayKey),
+    prompt: t(starter.promptKey),
+    icon: starter.icon,
+  }));
+  const labels = {
+    defaultCategory: t("agent.labels.defaultCategory"),
+    workspaceToggle: t("agent.labels.workspaceToggle"),
+    tabs: {
+      all: t("agent.labels.all"),
+      artifacts: t("agent.labels.artifacts"),
+      apps: t("agent.labels.apps"),
+    },
+  };
   // The library reads its mode from its own ThemeProvider, not from AgentInterface's theme.
   return (
-    <ThemeProvider mode="light">
-      <div className="chat-shell">
+    <ThemeProvider mode={mode}>
+      <div className="chat-shell" data-theme={mode}>
         <AgentInterface
           llm={llm}
           storage={storage}
@@ -466,13 +714,14 @@ export default function Home() {
           components={{ UserMessage: AttachmentUserMessage, AssistantMessage }}
           agentName="OpenUI"
           logoUrl={withBase("/shiro-face.svg")}
-          theme={{ mode: "light" }}
+          theme={{ mode }}
+          labels={labels}
           starters={starters}
         >
           <AgentInterface.ThreadHeader showChatTitle={false} />
           <AgentInterface.Welcome
             image={<img src={withBase("/shiro-woodworker.svg")} alt="" className="welcome-mascot" />}
-            title="What can I help with?"
+            title={t("welcome.title")}
             starterVariant="card"
             glowAnimation
           />
@@ -486,10 +735,11 @@ export default function Home() {
             <SettingsButton />
           </AgentInterface.SidebarFooter>
           <AgentInterface.Route path="settings">
-            <SettingsPage />
+            <SettingsPage themePreference={preference} onThemePreferenceChange={setPreference} />
           </AgentInterface.Route>
         </AgentInterface>
       </div>
+      <Inspector mode={mode} />
     </ThemeProvider>
   );
 }

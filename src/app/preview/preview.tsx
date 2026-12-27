@@ -1,10 +1,12 @@
 "use client";
 
+import "@/lib/devtools";
 import "@/lib/components/math-inline";
 import { Renderer, type ActionEvent, type OpenUIError } from "@openuidev/react-lang";
 import { useCallback, useEffect, useState } from "react";
 import { runLibraryAction } from "@/lib/actions";
 import { demoTools } from "@/lib/demo-data";
+import { Inspector } from "@/lib/inspector";
 import { chessLibrary } from "@/lib/chess/library";
 import { coachLibrary } from "@/lib/coach/library";
 import { library } from "@/lib/library";
@@ -37,6 +39,7 @@ export function Preview({ theme, kind = "chat" }: { theme: "light" | "dark"; kin
           )}
         </main>
       </ThemeProvider>
+      <Inspector mode={theme} />
     </div>
   );
 }
