@@ -31,6 +31,7 @@ import {
   Eye,
   EyeOff,
   Hammer,
+  Image as ImageIcon,
   MapPinned,
   Monitor,
   Moon,
@@ -52,6 +53,13 @@ import { FileComposer } from "@/lib/components/file-composer";
 import { webUrl } from "@/lib/components/style";
 import { WorkingStatus } from "@/lib/components/working-status";
 import { LOCALE_OPTIONS, type MessageKey } from "@/lib/i18n";
+import {
+  imageSearchConfigErrorKey,
+  normalizeImageSearchConfig,
+  type ImageSearchApiConfig,
+  type ImageSearchConfigErrorKey,
+} from "@/lib/image-search-config";
+import { fetchImageSearchConfig, saveImageSearchConfig } from "@/lib/image-search-settings";
 import { Inspector } from "@/lib/inspector";
 import { useShowInspector } from "@/lib/inspector-settings";
 import { library } from "@/lib/library";
@@ -165,11 +173,12 @@ const themeOptions: { id: ThemeModePreference; labelKey: MessageKey; icon: React
   { id: "dark", labelKey: "settings.theme.dark", icon: <Moon size="1em" strokeWidth={2} aria-hidden="true" /> },
 ];
 
-type SettingsCategory = "appearance" | "model" | "developer";
+type SettingsCategory = "appearance" | "model" | "search" | "developer";
 
 const settingsCategories: { id: SettingsCategory; labelKey: MessageKey; icon: ReactNode }[] = [
   { id: "appearance", labelKey: "settings.categories.appearance", icon: <Palette size="1em" strokeWidth={2} aria-hidden="true" /> },
   { id: "model", labelKey: "settings.categories.model", icon: <Cpu size="1em" strokeWidth={2} aria-hidden="true" /> },
+  { id: "search", labelKey: "settings.categories.search", icon: <ImageIcon size="1em" strokeWidth={2} aria-hidden="true" /> },
   { id: "developer", labelKey: "settings.categories.developer", icon: <Wrench size="1em" strokeWidth={2} aria-hidden="true" /> },
 ];
 
@@ -186,6 +195,11 @@ const configErrorKeys: Record<ModelConfigErrorKey, MessageKey> = {
   apiKeyRequired: "settings.error.apiKeyRequired",
   modelRequired: "settings.error.modelRequired",
   modelInvalid: "settings.error.modelInvalid",
+};
+
+const imageConfigErrorKeys: Record<ImageSearchConfigErrorKey, MessageKey> = {
+  urlRequired: "settings.error.imageUrlRequired",
+  urlInvalid: "settings.error.imageUrlInvalid",
 };
 
 // The endpoint the model uses. Saved in this browser; the next message picks it up.
@@ -214,6 +228,16 @@ function SettingsPage({
   const [modelsError, setModelsError] = useState("");
   const [triedSave, setTriedSave] = useState(false);
   const [status, setStatus] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+  const [hasCustomImageApi, setHasCustomImageApi] = useState(false);
+  const [imageApiUrl, setImageApiUrl] = useState("");
+  const [imageApiKey, setImageApiKey] = useState("");
+  const [imageHeaderName, setImageHeaderName] = useState("");
+  const [imageHeaderValue, setImageHeaderValue] = useState("");
+  const [imageResponsePath, setImageResponsePath] = useState("");
+  const [showImageKey, setShowImageKey] = useState(false);
+  const [imageEnvConfigured, setImageEnvConfigured] = useState(false);
+  const [imageTriedSave, setImageTriedSave] = useState(false);
+  const [imageStatus, setImageStatus] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
     const apply = (config: ModelConfig) => {
@@ -256,6 +280,24 @@ function SettingsPage({
     };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    void fetchImageSearchConfig().then(({ ok, config, envConfigured }) => {
+      if (cancelled) return;
+      setImageEnvConfigured(envConfigured);
+      if (!ok || !config) return;
+      setHasCustomImageApi(true);
+      setImageApiUrl(config.url);
+      setImageApiKey(config.apiKey);
+      setImageHeaderName(config.headerName);
+      setImageHeaderValue(config.headerValue);
+      setImageResponsePath(config.responsePath);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const draft: ModelConfig = {
     protocol,
     baseUrl: normalizeBaseUrl(baseUrl),
@@ -268,10 +310,25 @@ function SettingsPage({
   const option = protocolOption(protocol);
   const modelFromList = models.includes(draft.model) ? draft.model : "";
 
+  const imageDraft: ImageSearchApiConfig = normalizeImageSearchConfig({
+    url: imageApiUrl,
+    apiKey: imageApiKey,
+    headerName: imageHeaderName,
+    headerValue: imageHeaderValue,
+    responsePath: imageResponsePath,
+  });
+  const imageValidationErrorKey = hasCustomImageApi ? imageSearchConfigErrorKey(imageDraft) : null;
+  const showImageErrors = imageTriedSave && imageValidationErrorKey !== null;
+
   // Editing a field clears the previous save status and error marks.
   const edited = () => {
     setStatus(null);
     setTriedSave(false);
+  };
+
+  const editedImage = () => {
+    setImageStatus(null);
+    setImageTriedSave(false);
   };
 
   const onProtocolChange = (next: string) => {
@@ -373,6 +430,51 @@ function SettingsPage({
     );
   };
 
+  const onSaveImageSearch = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setImageTriedSave(true);
+    if (hasCustomImageApi) {
+      if (imageValidationErrorKey) {
+        setImageStatus({ kind: "error", text: t(imageConfigErrorKeys[imageValidationErrorKey]) });
+        return;
+      }
+      const saved = await saveImageSearchConfig(imageDraft);
+      if (saved) {
+        setImageApiUrl(imageDraft.url);
+        setImageApiKey(imageDraft.apiKey);
+        setImageHeaderName(imageDraft.headerName);
+        setImageHeaderValue(imageDraft.headerValue);
+        setImageResponsePath(imageDraft.responsePath);
+        setImageStatus({ kind: "success", text: t("settings.imageSearch.saved") });
+      } else {
+        setImageStatus({ kind: "error", text: t("settings.error.imageSearchSaveFailed") });
+      }
+      return;
+    }
+    const cleared = await saveImageSearchConfig(null);
+    setImageStatus(
+      cleared
+        ? { kind: "success", text: t("settings.imageSearch.usingDefault") }
+        : { kind: "error", text: t("settings.error.imageSearchClearFailed") },
+    );
+  };
+
+  const useDefaultImageSearch = async () => {
+    setHasCustomImageApi(false);
+    setImageApiUrl("");
+    setImageApiKey("");
+    setImageHeaderName("");
+    setImageHeaderValue("");
+    setImageResponsePath("");
+    setImageTriedSave(false);
+    const cleared = await saveImageSearchConfig(null);
+    setImageStatus(
+      cleared
+        ? { kind: "success", text: t("settings.imageSearch.usingDefault") }
+        : { kind: "error", text: t("settings.error.imageSearchClearFailed") },
+    );
+  };
+
   return (
     <div className="settings-page">
       <div className="settings-page__inner">
@@ -469,6 +571,167 @@ function SettingsPage({
           </div>
                 </section>
               </>
+            ) : null}
+
+            {activeCategory === "search" ? (
+              <form className="settings-card" onSubmit={onSaveImageSearch} noValidate>
+                <div className="settings-card__header">
+                  <h2 className="settings-card__title">{t("settings.imageSearch.title")}</h2>
+                  <p className="settings-card__description">{t("settings.imageSearch.description")}</p>
+                  {imageEnvConfigured ? (
+                    <p className="settings-field__hint">{t("settings.imageSearch.envConfigured")}</p>
+                  ) : null}
+                </div>
+
+                <SwitchGroup variant="sunk">
+                  <SwitchItem
+                    label={t("settings.imageSearch.useCustom")}
+                    description={t("settings.imageSearch.useCustomHint")}
+                    checked={hasCustomImageApi}
+                    onChange={(checked) => {
+                      setHasCustomImageApi(checked);
+                      editedImage();
+                    }}
+                  />
+                </SwitchGroup>
+
+                {hasCustomImageApi ? (
+                  <>
+                    <div className="settings-field">
+                      <label className="settings-field__label" htmlFor="settings-image-url">
+                        {t("settings.imageSearch.url.label")}
+                      </label>
+                      <Input
+                        id="settings-image-url"
+                        size="small"
+                        value={imageApiUrl}
+                        placeholder={t("settings.imageSearch.url.placeholder")}
+                        spellCheck={false}
+                        autoComplete="off"
+                        hasError={showImageErrors && imageValidationErrorKey !== null}
+                        onChange={(event) => {
+                          setImageApiUrl(event.target.value);
+                          editedImage();
+                        }}
+                      />
+                      <p className="settings-field__hint">{t("settings.imageSearch.url.hint")}</p>
+                    </div>
+
+                    <div className="settings-field">
+                      <label className="settings-field__label" htmlFor="settings-image-key">
+                        {t("settings.imageSearch.key.label")}
+                      </label>
+                      <div className="settings-field__control">
+                        <Input
+                          id="settings-image-key"
+                          size="small"
+                          type={showImageKey ? "text" : "password"}
+                          value={imageApiKey}
+                          placeholder="sk-..."
+                          spellCheck={false}
+                          autoComplete="off"
+                          onChange={(event) => {
+                            setImageApiKey(event.target.value);
+                            editedImage();
+                          }}
+                        />
+                        <IconButton
+                          type="button"
+                          className="settings-field__reveal"
+                          size="2-extra-small"
+                          variant="tertiary"
+                          icon={showImageKey ? <EyeOff size="1em" /> : <Eye size="1em" />}
+                          aria-label={
+                            showImageKey
+                              ? t("settings.imageSearch.key.hide")
+                              : t("settings.imageSearch.key.show")
+                          }
+                          onClick={() => setShowImageKey((visible) => !visible)}
+                        />
+                      </div>
+                      <p className="settings-field__hint">{t("settings.imageSearch.key.hint")}</p>
+                    </div>
+
+                    <div className="settings-field">
+                      <label className="settings-field__label" htmlFor="settings-image-header-name">
+                        {t("settings.imageSearch.headerName.label")}
+                      </label>
+                      <Input
+                        id="settings-image-header-name"
+                        size="small"
+                        value={imageHeaderName}
+                        placeholder={t("settings.imageSearch.headerName.placeholder")}
+                        spellCheck={false}
+                        autoComplete="off"
+                        onChange={(event) => {
+                          setImageHeaderName(event.target.value);
+                          editedImage();
+                        }}
+                      />
+                      <p className="settings-field__hint">{t("settings.imageSearch.headerName.hint")}</p>
+                    </div>
+
+                    <div className="settings-field">
+                      <label className="settings-field__label" htmlFor="settings-image-header-value">
+                        {t("settings.imageSearch.headerValue.label")}
+                      </label>
+                      <Input
+                        id="settings-image-header-value"
+                        size="small"
+                        value={imageHeaderValue}
+                        placeholder={t("settings.imageSearch.headerValue.placeholder")}
+                        spellCheck={false}
+                        autoComplete="off"
+                        onChange={(event) => {
+                          setImageHeaderValue(event.target.value);
+                          editedImage();
+                        }}
+                      />
+                      <p className="settings-field__hint">{t("settings.imageSearch.headerValue.hint")}</p>
+                    </div>
+
+                    <div className="settings-field">
+                      <label className="settings-field__label" htmlFor="settings-image-response-path">
+                        {t("settings.imageSearch.responsePath.label")}
+                      </label>
+                      <Input
+                        id="settings-image-response-path"
+                        size="small"
+                        value={imageResponsePath}
+                        placeholder={t("settings.imageSearch.responsePath.placeholder")}
+                        spellCheck={false}
+                        autoComplete="off"
+                        onChange={(event) => {
+                          setImageResponsePath(event.target.value);
+                          editedImage();
+                        }}
+                      />
+                      <p className="settings-field__hint">{t("settings.imageSearch.responsePath.hint")}</p>
+                    </div>
+                  </>
+                ) : null}
+
+                <div className="settings-card__footer">
+                  <div className="settings-card__actions">
+                    <Button type="submit" size="small" variant="primary">
+                      {t("settings.save")}
+                    </Button>
+                    {hasCustomImageApi ? (
+                      <Button type="button" size="small" variant="tertiary" onClick={useDefaultImageSearch}>
+                        {t("settings.imageSearch.useDefault")}
+                      </Button>
+                    ) : null}
+                  </div>
+                  {imageStatus ? (
+                    <p
+                      className={`settings-feedback settings-feedback--${imageStatus.kind}`}
+                      role={imageStatus.kind === "error" ? "alert" : "status"}
+                    >
+                      {imageStatus.text}
+                    </p>
+                  ) : null}
+                </div>
+              </form>
             ) : null}
 
             {activeCategory === "developer" && inspectorAvailable ? (
