@@ -15,15 +15,16 @@ function getSnapshot(): boolean {
   if (snapshot !== null) return snapshot;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    snapshot = raw === null ? true : raw !== "0";
+    // Hidden by default: only an explicit opt-in ("1") shows the Inspector.
+    snapshot = raw === "1";
   } catch {
-    snapshot = true;
+    snapshot = false;
   }
   return snapshot;
 }
 
 function getServerSnapshot(): boolean {
-  return true;
+  return false;
 }
 
 function subscribe(listener: () => void) {

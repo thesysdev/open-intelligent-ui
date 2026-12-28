@@ -161,3 +161,53 @@ export function parseModelConfig(raw: unknown): { config?: ModelConfig; error?: 
   const error = modelConfigError(config);
   return error ? { error } : { config: config as ModelConfig };
 }
+
+/** Short non-reversible hint for a saved secret, e.g. `••••1234`. */
+export function maskSecret(secret: string | null | undefined): string {
+  const tail = (secret ?? "").trim().slice(-4);
+  return tail ? `••••${tail}` : "";
+}
+
+/** A ModelConfig safe to send to the browser: the key itself is never included. */
+export interface RedactedModelConfig extends Omit<ModelConfig, "apiKey"> {
+  apiKey: "";
+  apiKeySet: boolean;
+  apiKeyHint: string;
+}
+
+/** Strips the API key from a config before it leaves the server. */
+export function redactModelConfig(config: ModelConfig | null | undefined): RedactedModelConfig | null {
+  if (!config) return null;
+  return {
+    protocol: config.protocol,
+    baseUrl: config.baseUrl,
+    model: config.model,
+    apiKey: "",
+    apiKeySet: Boolean(config.apiKey),
+    apiKeyHint: maskSecret(config.apiKey),
+  };
+}
+
+/**
+ * Applies a Settings update to the server-stored config. The settings form never
+ * receives the saved key, so a blank `apiKey` in the update means "keep the key
+ * already on the server"; a non-empty key replaces it. The merged result is
+ * validated exactly like a freshly submitted config.
+ */
+export function resolveModelConfigUpdate(
+  raw: unknown,
+  stored: ModelConfig | null,
+): { config?: ModelConfig; error?: string } {
+  if (raw === null) return {};
+  if (typeof raw !== "object") return { error: "Model settings must be an object." };
+  const value = raw as Record<string, unknown>;
+  const incomingKey = typeof value.apiKey === "string" ? value.apiKey.trim() : "";
+  const config: ModelConfig = {
+    protocol: value.protocol as ModelProtocol,
+    baseUrl: typeof value.baseUrl === "string" ? normalizeBaseUrl(value.baseUrl) : "",
+    model: typeof value.model === "string" ? value.model.trim() : "",
+    apiKey: incomingKey || stored?.apiKey || "",
+  };
+  const error = modelConfigError(config);
+  return error ? { error } : { config };
+}

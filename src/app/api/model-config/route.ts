@@ -1,9 +1,11 @@
-import { parseModelConfig } from "@/lib/model-config";
+import { redactModelConfig, resolveModelConfigUpdate } from "@/lib/model-config";
 import { hasAllowedOrigin } from "@/lib/same-origin";
 import { readStoredModelConfig, writeStoredModelConfig } from "@/lib/server-model-config";
 
 // Server-side persistence for the model endpoint chosen in Settings. Stored
 // outside the browser so it survives restarts and applies to every browser.
+// The API key is write-only: GET never returns it, and a POST with a blank key
+// preserves the one already stored.
 
 export const runtime = "nodejs";
 
@@ -11,7 +13,7 @@ const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function GET() {
   const config = await readStoredModelConfig();
-  return Response.json({ config }, { headers: NO_STORE });
+  return Response.json({ config: redactModelConfig(config) }, { headers: NO_STORE });
 }
 
 export async function POST(req: Request) {
@@ -38,7 +40,8 @@ export async function POST(req: Request) {
     return Response.json({ config: null }, { headers: NO_STORE });
   }
 
-  const { config, error } = parseModelConfig(body.config);
+  const stored = await readStoredModelConfig();
+  const { config, error } = resolveModelConfigUpdate(body.config, stored);
   if (error || !config) {
     return Response.json({ error: { message: error ?? "Invalid model settings." } }, { status: 400 });
   }
@@ -48,5 +51,5 @@ export async function POST(req: Request) {
   } catch {
     return Response.json({ error: { message: "Could not save the model settings." } }, { status: 500 });
   }
-  return Response.json({ config }, { headers: NO_STORE });
+  return Response.json({ config: redactModelConfig(config) }, { headers: NO_STORE });
 }

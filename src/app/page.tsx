@@ -68,6 +68,7 @@ import { useLocale } from "@/lib/locale-context";
 import {
   isHttpUrl,
   isModelProtocol,
+  maskSecret,
   MODEL_PROTOCOLS,
   modelConfigErrorKey,
   normalizeBaseUrl,
@@ -224,6 +225,10 @@ function SettingsPage({
   const [apiKey, setApiKey] = useState("");
   const [model, setModel] = useState("");
   const [showKey, setShowKey] = useState(false);
+  // The server-stored key is write-only: the form tracks only whether one is
+  // saved and a short masked hint, never the secret itself.
+  const [serverKeySet, setServerKeySet] = useState(false);
+  const [serverKeyHint, setServerKeyHint] = useState("");
   const [models, setModels] = useState<string[]>([]);
   const [loadingModels, setLoadingModels] = useState(false);
   const [modelsError, setModelsError] = useState("");
@@ -236,6 +241,7 @@ function SettingsPage({
   const [imageHeaderValue, setImageHeaderValue] = useState("");
   const [imageResponsePath, setImageResponsePath] = useState("");
   const [showImageKey, setShowImageKey] = useState(false);
+  const [imageServerKeySet, setImageServerKeySet] = useState(false);
   const [imageEnvConfigured, setImageEnvConfigured] = useState(false);
   const [imageTriedSave, setImageTriedSave] = useState(false);
   const [imageStatus, setImageStatus] = useState<{ kind: "success" | "error"; text: string } | null>(null);
@@ -263,14 +269,19 @@ function SettingsPage({
         // No server config to show; a custom endpoint still works.
       });
 
-    // The server copy survives restarts and is shared across browsers; it wins
-    // over this browser's cached copy. An existing browser-only config is
-    // uploaded once so it persists too.
+    // The server copy survives restarts and is shared across browsers. Its key
+    // is never sent to the browser, so only the non-secret fields fill the form;
+    // this browser's own saved key (if any) stays as loaded above. A browser-only
+    // config is uploaded once to persist it on the server.
     void fetchServerModelConfig().then(({ ok, config }) => {
       if (cancelled) return;
       if (config) {
-        writeModelConfig(config);
-        apply(config);
+        setHasCustom(true);
+        setProtocol(config.protocol);
+        setBaseUrl(config.baseUrl);
+        setModel(config.model);
+        setServerKeySet(config.apiKeySet);
+        setServerKeyHint(config.apiKeyHint);
       } else if (ok && saved) {
         void saveServerModelConfig(saved);
       }
@@ -283,13 +294,16 @@ function SettingsPage({
 
   useEffect(() => {
     let cancelled = false;
-    void fetchImageSearchConfig().then(({ ok, config, envConfigured }) => {
+    void fetchImageSearchConfig().then(({ ok, config, envConfigured, keySet }) => {
       if (cancelled) return;
       setImageEnvConfigured(envConfigured);
+      setImageServerKeySet(keySet);
       if (!ok || !config) return;
       setHasCustomImageApi(true);
       setImageApiUrl(config.url);
-      setImageApiKey(config.apiKey);
+      // The saved key is write-only; the field stays blank and a save with a
+      // blank key preserves the server copy.
+      setImageApiKey("");
       setImageHeaderName(config.headerName);
       setImageHeaderValue(config.headerValue);
       setImageResponsePath(config.responsePath);
@@ -305,7 +319,13 @@ function SettingsPage({
     apiKey: apiKey.trim(),
     model: model.trim(),
   };
-  const validationErrorKey = modelConfigErrorKey(draft);
+  // A blank key is valid while the server already stores one: the save route
+  // preserves it. The sentinel only satisfies client validation and never leaves.
+  const validationDraft: ModelConfig = {
+    ...draft,
+    apiKey: draft.apiKey || (serverKeySet ? "server-managed-key" : ""),
+  };
+  const validationErrorKey = modelConfigErrorKey(validationDraft);
   const validationError = validationErrorKey ? t(configErrorKeys[validationErrorKey]) : null;
   const showErrors = triedSave && validationError !== null;
   const option = protocolOption(protocol);
@@ -362,7 +382,7 @@ function SettingsPage({
       setModelsError(t("settings.error.baseUrlFirst"));
       return;
     }
-    if (!draft.apiKey) {
+    if (!draft.apiKey && !serverKeySet) {
       setModelsError(t("settings.error.apiKeyFirst"));
       return;
     }
@@ -401,12 +421,18 @@ function SettingsPage({
       setStatus({ kind: "error", text: validationError });
       return;
     }
-    writeModelConfig(draft);
+    // Cache a key in this browser only when the user actually typed one; with a
+    // blank field the server keeps its stored key and chat falls back to it.
+    if (draft.apiKey) writeModelConfig(draft);
+    else writeModelConfig(null);
     setBaseUrl(draft.baseUrl);
-    setApiKey(draft.apiKey);
     setModel(draft.model);
     setHasCustom(true);
     const persisted = await saveServerModelConfig(draft);
+    if (persisted) {
+      setServerKeySet(true);
+      if (draft.apiKey) setServerKeyHint(maskSecret(draft.apiKey));
+    }
     setStatus(
       persisted
         ? { kind: "success", text: t("settings.saved", { model: draft.model }) }
@@ -423,6 +449,8 @@ function SettingsPage({
     setModelsError("");
     setTriedSave(false);
     setHasCustom(false);
+    setServerKeySet(false);
+    setServerKeyHint("");
     const cleared = await saveServerModelConfig(null);
     setStatus(
       cleared
@@ -443,6 +471,7 @@ function SettingsPage({
       if (saved) {
         setImageApiUrl(imageDraft.url);
         setImageApiKey(imageDraft.apiKey);
+        if (imageDraft.apiKey) setImageServerKeySet(true);
         setImageHeaderName(imageDraft.headerName);
         setImageHeaderValue(imageDraft.headerValue);
         setImageResponsePath(imageDraft.responsePath);
@@ -464,6 +493,7 @@ function SettingsPage({
     setHasCustomImageApi(false);
     setImageApiUrl("");
     setImageApiKey("");
+    setImageServerKeySet(false);
     setImageHeaderName("");
     setImageHeaderValue("");
     setImageResponsePath("");
@@ -628,7 +658,11 @@ function SettingsPage({
                           size="small"
                           type={showImageKey ? "text" : "password"}
                           value={imageApiKey}
-                          placeholder="sk-..."
+                          placeholder={
+                            !imageApiKey && imageServerKeySet
+                              ? t("settings.imageSearch.key.savedPlaceholder")
+                              : "sk-..."
+                          }
                           spellCheck={false}
                           autoComplete="off"
                           onChange={(event) => {
@@ -832,10 +866,14 @@ function SettingsPage({
                 size="small"
                 type={showKey ? "text" : "password"}
                 value={apiKey}
-                placeholder="sk-..."
+                placeholder={
+                  !apiKey && serverKeySet && serverKeyHint
+                    ? t("settings.apiKey.savedPlaceholder", { hint: serverKeyHint })
+                    : "sk-..."
+                }
                 spellCheck={false}
                 autoComplete="off"
-                hasError={showErrors && !draft.apiKey}
+                hasError={showErrors && !draft.apiKey && !serverKeySet}
                 onChange={(event) => {
                   setApiKey(event.target.value);
                   edited();

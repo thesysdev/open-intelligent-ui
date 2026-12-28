@@ -78,3 +78,29 @@ export function imageSearchConfigFromEnv(env: NodeJS.ProcessEnv = process.env): 
   });
   return imageSearchConfigErrorKey(config) ? null : config;
 }
+
+/** The key-free config returned to the browser, plus whether a key is stored. */
+export type RedactedImageSearchConfig = ImageSearchApiConfig & { apiKey: ""; apiKeySet: boolean };
+
+/** Strips the API key before the config leaves the server. */
+export function redactImageSearchConfig(
+  config: ImageSearchApiConfig | null | undefined,
+): RedactedImageSearchConfig | null {
+  if (!config) return null;
+  return { ...config, apiKey: "", apiKeySet: Boolean(config.apiKey) };
+}
+
+/**
+ * Merges a Settings update with the stored key: the form never sees the saved
+ * key, so a blank `apiKey` keeps the one already persisted; a new key replaces it.
+ */
+export function mergeImageSearchConfigUpdate(
+  raw: unknown,
+  stored: ImageSearchApiConfig | null,
+): { config?: ImageSearchApiConfig; errorKey?: ImageSearchConfigErrorKey; error?: string } {
+  const parsed = parseImageSearchConfig(raw);
+  if (parsed.error || !parsed.config) return parsed;
+  const config = parsed.config;
+  if (!config.apiKey && stored?.apiKey) config.apiKey = stored.apiKey;
+  return { config };
+}

@@ -4,7 +4,12 @@
 // is configured with in .env.
 
 import { withBase } from "./base-path";
-import { modelConfigError, parseModelConfig, type ModelConfig } from "./model-config";
+import {
+  modelConfigError,
+  parseModelConfig,
+  type ModelConfig,
+  type RedactedModelConfig,
+} from "./model-config";
 
 const CONFIG_KEY = "oiu:model-config";
 
@@ -32,14 +37,29 @@ export function writeModelConfig(config: ModelConfig | null) {
   }
 }
 
-/** The config persisted by a previous Settings save on the server. */
-export async function fetchServerModelConfig(): Promise<{ ok: boolean; config: ModelConfig | null }> {
+/** The redacted config persisted by a previous Settings save on the server. */
+export async function fetchServerModelConfig(): Promise<{
+  ok: boolean;
+  config: RedactedModelConfig | null;
+}> {
   try {
     const response = await fetch(withBase("/api/model-config"), { cache: "no-store" });
     if (!response.ok) return { ok: false, config: null };
     const data = (await response.json()) as { config?: unknown };
-    const { config } = parseModelConfig(data.config);
-    return { ok: true, config: config ?? null };
+    const raw = data.config as Partial<RedactedModelConfig> | null | undefined;
+    if (!raw || typeof raw !== "object") return { ok: true, config: null };
+    // The server only ever sends the redacted shape (apiKey is always "").
+    return {
+      ok: true,
+      config: {
+        protocol: raw.protocol as RedactedModelConfig["protocol"],
+        baseUrl: typeof raw.baseUrl === "string" ? raw.baseUrl : "",
+        model: typeof raw.model === "string" ? raw.model : "",
+        apiKey: "",
+        apiKeySet: raw.apiKeySet === true,
+        apiKeyHint: typeof raw.apiKeyHint === "string" ? raw.apiKeyHint : "",
+      },
+    };
   } catch {
     return { ok: false, config: null };
   }

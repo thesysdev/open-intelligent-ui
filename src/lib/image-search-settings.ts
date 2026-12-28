@@ -6,15 +6,20 @@ export async function fetchImageSearchConfig(): Promise<{
   ok: boolean;
   config: ImageSearchApiConfig | null;
   envConfigured: boolean;
+  keySet: boolean;
 }> {
   try {
     const response = await fetch(withBase("/api/image-search-config"), { cache: "no-store" });
-    if (!response.ok) return { ok: false, config: null, envConfigured: false };
-    const data = (await response.json()) as { config?: unknown; envConfigured?: unknown };
+    if (!response.ok) return { ok: false, config: null, envConfigured: false, keySet: false };
+    const data = (await response.json()) as {
+      config?: (ImageSearchApiConfig & { apiKeySet?: boolean }) | null;
+      envConfigured?: unknown;
+    };
+    const keySet = data.config?.apiKeySet === true;
     const { config } = parseImageSearchConfig(data.config);
-    return { ok: true, config: config ?? null, envConfigured: data.envConfigured === true };
+    return { ok: true, config: config ?? null, envConfigured: data.envConfigured === true, keySet };
   } catch {
-    return { ok: false, config: null, envConfigured: false };
+    return { ok: false, config: null, envConfigured: false, keySet: false };
   }
 }
 

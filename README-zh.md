@@ -176,6 +176,14 @@ npm run bench -- --answers <dir>        # 重新检查并重新截图已保存�
 
 结果保存在 `bench-out/<model>-<time>/`：`answers/`、`shots/`、`report.json` 和 `report.md`。其他选项：`--only id,id`、`--kind tool|dashboard`、`--widths`、`--no-shots`、`--concurrency`、`--temperature`、`--max-tokens`、`--app`。
 
+## 安全与部署边界
+
+本应用**没有内置用户登录鉴权**，定位于 `localhost` 或可信内网使用。`hasAllowedOrigin` 只会拒绝跨站浏览器请求；任何能访问该端口的设备都可以使用应用。
+
+- 设置中的密钥（模型 API Key、自定义图片搜索 API Key）保存在服务端 `~/.openui-intelligent-ui/*.json`，文件权限为 `0600`。
+- 密钥对接口**只写不读**：`GET /api/model-config` 和 `GET /api/image-search-config` 只返回掩码提示（如 `••••d9d8`），绝不返回完整密钥；保存时密钥框留空会沿用已存密钥，输入新值才替换。
+- **不要**把 dev/start 服务的端口直接映射或暴露到公网。如需公网访问，请在前面加一层访问保护（反向代理 Basic Auth、Cloudflare Access、VPN），并在该层终止 HTTPS。
+
 ## 许可证
 
 [MIT](LICENSE)

@@ -7,6 +7,7 @@ import {
   type ModelProtocol,
 } from "@/lib/model-config";
 import { hasAllowedOrigin } from "@/lib/same-origin";
+import { readStoredModelConfig } from "@/lib/server-model-config";
 
 // Lists the models an endpoint serves, for the picker in Settings. The browser
 // sends the Base URL and API key it is about to use, and the server asks the
@@ -132,7 +133,12 @@ export async function POST(req: Request) {
   if (!baseUrl || !isHttpUrl(baseUrl)) {
     return Response.json({ error: { message: "Base URL must start with http:// or https://." } }, { status: 400 });
   }
-  const apiKey = typeof body.apiKey === "string" ? body.apiKey.trim() : "";
+  // The Settings form never receives the server-stored key; fall back to it
+  // when the request did not carry a freshly typed key.
+  const apiKey =
+    (typeof body.apiKey === "string" ? body.apiKey.trim() : "") ||
+    (await readStoredModelConfig())?.apiKey ||
+    "";
   if (!apiKey) {
     return Response.json({ error: { message: "API key is required." } }, { status: 400 });
   }

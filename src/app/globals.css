@@ -677,7 +677,7 @@ strong {
 
 .chat-folder-toolbar__title {
   color: var(--openui-text-neutral-secondary, rgb(0 0 0 / 55%));
-  font: var(--openui-text-label-xs, 600 11px/1.4 inherit);
+  font: var(--openui-text-label-xs, 600 13px/1.4 inherit);  /* 11px → 13px */
   letter-spacing: var(--openui-text-label-xs-letter-spacing, 0.04em);
 }
 

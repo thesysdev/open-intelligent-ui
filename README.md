@@ -176,6 +176,14 @@ npm run bench -- --answers <dir>        # re-check and re-shoot saved <id>.oui a
 
 Results go to `bench-out/<model>-<time>/`: `answers/`, `shots/`, `report.json` and `report.md`. Other options: `--only id,id`, `--kind tool|dashboard`, `--widths`, `--no-shots`, `--concurrency`, `--temperature`, `--max-tokens`, `--app`.
 
+## Security / deployment boundary
+
+This app has **no built-in user authentication** and is intended for `localhost` or a trusted LAN. `hasAllowedOrigin` only rejects cross-origin browser calls; any device that can reach the port can use the app.
+
+- Settings secrets (the model API key and the custom image-search API key) are stored server-side in `~/.openui-intelligent-ui/*.json` with mode `0600`.
+- Those keys are **write-only through the API**: `GET /api/model-config` and `GET /api/image-search-config` return a masked hint only (e.g. `••••d9d8`), never the raw key. Leaving the key field blank on save preserves the stored key; typing a new one replaces it.
+- Do **not** port-forward or expose the dev/start server directly to the public internet. If you need public access, put it behind an auth layer (reverse-proxy Basic Auth, Cloudflare Access, a VPN) and terminate HTTPS there.
+
 ## License
 
 [MIT](LICENSE)
