@@ -111,9 +111,6 @@ strong {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-/* /clash: the fan-made notice under the chat. */
-.coach-disclaimer { position: fixed; right: 12px; bottom: 6px; z-index: 5; margin: 0; font-size: 11px; color: var(--openui-text-neutral-secondary, rgb(0 0 0 / 55%)); pointer-events: none; }
-
 /* Settings route, opened from the sidebar footer. */
 .settings-page {
   flex: 1;
@@ -658,3 +655,359 @@ strong {
     animation: none;
   }
 }
+
+/* ===== Conversation folders =====
+   Custom sidebar grouping built in src/lib/components/sidebar/thread-folders.tsx.
+   Thread rows reuse the package's openui-agent-thread-button* classes; these
+   rules only style folder headers, inline editing, drag state and the portal
+   menu. Colors/sizes use the package tokens so light/dark themes flip automatically. */
+
+.chat-folder-sidebar-content {
+  gap: var(--openui-space-xs, 4px);
+}
+
+.chat-folder-toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--openui-space-2xs, 2px) var(--openui-space-2xs, 2px)
+    var(--openui-space-xs, 8px);
+}
+
+.chat-folder-toolbar__title {
+  color: var(--openui-text-neutral-secondary, rgb(0 0 0 / 55%));
+  font: var(--openui-text-label-xs, 600 11px/1.4 inherit);
+  letter-spacing: var(--openui-text-label-xs-letter-spacing, 0.04em);
+}
+
+.chat-folder-inline {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 0 var(--openui-space-2xs, 2px) var(--openui-space-2xs, 2px)
+    calc(var(--openui-space-xs, 8px) + 6px);
+}
+
+.chat-folder-inline__input {
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-folder-inline__confirm {
+  color: var(--openui-text-brand, #2563eb);
+}
+
+.chat-folder-content {
+  padding-bottom: var(--openui-space-xs, 8px);
+}
+
+.chat-folder-header {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: calc(var(--openui-radius-s, 8px) + 3px);
+  padding-right: var(--openui-space-2xs, 2px);
+}
+
+.chat-folder-header:hover,
+.chat-folder-header:focus-within,
+.chat-folder-header--actions-open {
+  background-color: var(--openui-highlight-subtle, rgb(0 0 0 / 5%));
+}
+
+.chat-folder-header__main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: var(--openui-space-s, 8px);
+  margin: 0;
+  padding: var(--openui-space-xs, 6px);
+  padding-left: calc(var(--openui-space-xs, 6px) + 6px);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--openui-text-neutral-secondary, rgb(0 0 0 / 55%));
+  font: var(--openui-text-label-sm, 500 13px/1.4 inherit);
+  letter-spacing: var(--openui-text-label-sm-letter-spacing, normal);
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-folder-header__main:hover {
+  color: var(--openui-text-neutral-primary, rgb(0 0 0 / 90%));
+}
+
+.chat-folder-header__chevron {
+  flex-shrink: 0;
+  color: var(--openui-text-neutral-secondary, rgb(0 0 0 / 45%));
+}
+
+.chat-folder-header__folder-icon {
+  flex-shrink: 0;
+  font-size: 14px;
+}
+
+.chat-folder-header__name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chat-folder-header__count {
+  flex-shrink: 0;
+  margin-left: auto;
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: var(--openui-radius-full, 999px);
+  background: var(--openui-highlight-subtle, rgb(0 0 0 / 6%));
+  color: var(--openui-text-neutral-secondary, rgb(0 0 0 / 55%));
+  font: var(--openui-text-label-xs, 600 11px/16px inherit);
+  text-align: center;
+}
+
+.chat-folder-header__menu-trigger {
+  flex-shrink: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.chat-folder-header:hover .chat-folder-header__menu-trigger,
+.chat-folder-header:focus-within .chat-folder-header__menu-trigger,
+.chat-folder-header--actions-open .chat-folder-header__menu-trigger {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.chat-folder-children {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openui-space-2xs, 2px);
+  padding-left: var(--openui-space-s-m, 12px);
+}
+
+/* Thread rows bleed 6px inside the package scroll root; cancel that inside indented folders. */
+.chat-folder-children .openui-agent-thread-button {
+  width: 100%;
+  margin: 0;
+}
+
+.chat-folder-empty {
+  margin: 0;
+  padding: var(--openui-space-2xs, 2px) var(--openui-space-s, 8px)
+    var(--openui-space-s, 8px) calc(var(--openui-space-s, 8px) + 6px);
+  color: var(--openui-text-neutral-secondary, rgb(0 0 0 / 45%));
+  font: var(--openui-text-label-xs, 400 11px/1.5 inherit);
+}
+
+.chat-folder-unfiled__header {
+  align-items: center;
+  gap: var(--openui-space-s, 8px);
+  margin-top: var(--openui-space-s, 8px);
+  border-radius: calc(var(--openui-radius-s, 8px) + 3px);
+}
+
+.chat-folder-unfiled__icon {
+  flex-shrink: 0;
+  font-size: 14px;
+}
+
+.chat-folder-unfiled__title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chat-folder--drag-over > .chat-folder-header,
+.chat-folder-unfiled--drag-over > .chat-folder-unfiled__header {
+  background-color: var(--openui-highlight-subtle, rgb(0 0 0 / 5%));
+  box-shadow: inset 0 0 0 1px
+    var(--openui-border-interactive, var(--openui-highlight-strong, rgb(0 0 0 / 18%)));
+}
+
+.chat-folder-rename-row {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: var(--openui-space-s, 8px);
+  padding: var(--openui-space-xs, 6px) var(--openui-space-2xs, 2px)
+    var(--openui-space-xs, 6px) calc(var(--openui-space-xs, 6px) + 6px);
+}
+
+.chat-folder-rename-row .chat-folder-inline {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+
+/* Portal menu (mirrors the package thread dropdown surface). */
+.chat-folder-menu {
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  min-width: 200px;
+  overflow-y: auto;
+  padding: var(--openui-space-2xs, 2px) 0;
+  border-radius: var(--openui-radius-2xl, 16px);
+  background-color: color-mix(in oklch, var(--openui-foreground, #1c1c1c), var(--openui-text-white, #fff) 6%);
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--openui-text-neutral-primary, #000) 6%, transparent),
+    0 4px 12px -2px rgb(0 0 0 / 5%),
+    0 16px 32px -8px rgb(0 0 0 / 12%);
+  scrollbar-width: thin;
+}
+
+.chat-folder-menu__item {
+  display: flex;
+  width: 100%;
+  height: 32px;
+  align-items: center;
+  gap: var(--openui-space-s, 8px);
+  padding: 0 var(--openui-space-m-l, 16px);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--openui-text-neutral-primary, rgb(0 0 0 / 90%));
+  font: var(--openui-text-label-sm, 500 13px/1.4 inherit);
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-folder-menu__item:hover,
+.chat-folder-menu__item:focus-visible {
+  outline: none;
+  background-color: var(--openui-highlight, rgb(0 0 0 / 7%));
+}
+
+.chat-folder-menu__item--danger {
+  color: var(--openui-text-danger-primary, #e5484d);
+}
+
+.chat-folder-menu__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: 14px;
+}
+
+.chat-folder-menu__label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chat-folder-menu__trailing {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--openui-text-neutral-secondary, rgb(0 0 0 / 45%));
+}
+
+.chat-folder-menu__separator {
+  height: 1px;
+  margin: var(--openui-space-2xs, 2px) var(--openui-space-m, 12px);
+  background: var(--openui-border-default, rgb(0 0 0 / 10%));
+}
+
+.chat-folder-menu__move-head {
+  display: flex;
+  align-items: center;
+}
+
+.chat-folder-menu__back {
+  width: auto;
+  flex: 0 0 auto;
+}
+
+.chat-folder-menu__title {
+  flex: 1;
+  min-width: 0;
+  padding-right: var(--openui-space-m-l, 16px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--openui-text-neutral-secondary, rgb(0 0 0 / 55%));
+  font: var(--openui-text-label-xs, 600 11px/1.4 inherit);
+}
+
+.chat-folder-menu__hint {
+  margin: 0;
+  padding: var(--openui-space-s, 8px) var(--openui-space-m-l, 16px);
+  color: var(--openui-text-neutral-secondary, rgb(0 0 0 / 55%));
+  font: var(--openui-text-label-xs, 400 11px/1.5 inherit);
+}
+
+/* Mobile uses the larger touch metrics the package applies to thread rows. */
+.chat-shell .openui-agent-container--mobile .chat-folder-toolbar__title {
+  font: var(--openui-text-label-default, 600 14px/1.4 inherit);
+}
+
+.chat-shell .openui-agent-container--mobile .chat-folder-header__main {
+  gap: var(--openui-space-s, 8px);
+  padding: var(--openui-space-s-m, 12px);
+}
+
+.chat-shell .openui-agent-container--mobile .chat-folder-header__folder-icon,
+.chat-shell .openui-agent-container--mobile .chat-folder-unfiled__icon {
+  font-size: 16px;
+}
+
+.chat-shell .openui-agent-container--mobile .chat-folder-header__menu-trigger {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.chat-shell .openui-agent-container--mobile .chat-folder-children {
+  padding-left: var(--openui-space-s, 8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-folder-header__menu-trigger {
+    transition: none;
+  }
+}
+
+/* ===== Flashcards =====
+   The library stretches Card and Pressable children of a carousel item to the
+   row height (height: 100%) but not Flashcard, so cards whose backs hold a few
+   formulas grew taller than their neighbours. A long display formula also
+   widened the face past the card (the face is a grid item with min-width:
+   auto), overlapping the next card. Make every flashcard fill its row, keep
+   the face at the card's width, and let wide formulas scroll inside the card. */
+
+.openui-intelligent-carousel-item > .openui-intelligent-flashcard {
+  height: 100%;
+}
+
+/* Flashcard-fit (src/lib/components/flashcard-fit.tsx) marks a flashcard-only
+   carousel with .oiu-flashcard-adaptive and sets the shared card width, so the
+   whole row matches its widest formula without overlapping neighbours. */
+.openui-intelligent-carousel-track.oiu-flashcard-adaptive > .openui-intelligent-carousel-item {
+  width: var(--oiu-flashcard-row-width, auto) !important;
+}
+
+.openui-intelligent-flashcard .openui-intelligent-flashcard-inner {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.openui-intelligent-flashcard .openui-intelligent-flashcard-face {
+  min-width: 0;
+}
+
+.openui-intelligent-flashcard .openui-intelligent-math--block {
+  max-width: 100%;
+}
+
+

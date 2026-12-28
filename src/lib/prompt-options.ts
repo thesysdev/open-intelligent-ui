@@ -90,6 +90,8 @@ const rules = withAppRules(additionalRules);
 const functionRules = [
   "Array functions take ONE array argument: write @Min([a, b]), @Max([a, b]), @Count(items), @Sum(nums) — never @Min(a, b) or @Count(a, b); the loose form returns 0.",
   "A $variable keeps its $ prefix everywhere it is used: after `$tiles = [...]` write $tiles[i], never tiles[i]. A bare name is a different, undefined statement and evaluates to null.",
+  "Card's positional arguments are Card(children, variant?, gap?, padding?): its second argument is the variant enum \"outline\" or \"soft\", never a number. For spacing write Card(children, null, 2) — the third argument is gap and the optional fourth is padding. Col and Row take gap as their second argument, but Card does not, so Card([...], 2) is invalid.",
+  "CJK nouns and measure words have no plural form: for Chinese/Japanese/Korean pass the same word as the explicit plural, e.g. @Plural($n, \"行\", \"行\"); the two-argument @Plural($n, \"行\") appends \"s\" and renders \"9 行s\".",
 ];
 
 // Math written as plain text (x², b³, ∫₀^b) renders in mixed fallback fonts and

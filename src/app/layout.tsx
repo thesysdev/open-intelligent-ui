@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { BuiltinI18n } from "@/lib/builtin-i18n";
+import { FlashcardFit } from "@/lib/components/flashcard-fit";
 import { LocaleProvider } from "@/lib/locale-context";
 
 // Variable Inter (no fixed weights), so the theme's in-between weights
@@ -41,6 +42,7 @@ export default function RootLayout({
       <body className={inter.className}>
         <LocaleProvider>
           <BuiltinI18n />
+          <FlashcardFit />
           {children}
         </LocaleProvider>
       </body>

@@ -172,11 +172,71 @@ function isObjectKey(src: string, mask: boolean[], start: number, end: number): 
 export function repairProgram(program: string): string {
   if (!program) return program;
   let out = program;
+  out = repairCardSpacing(out, codeMask(out));
   out = repairSegmentedControl(out, codeMask(out));
   out = repairColumnAggregates(out, codeMask(out));
   out = repairArrayCalls(out, codeMask(out));
+  out = repairCjkPlural(out, codeMask(out));
   out = repairMathStrings(out, codeMask(out));
   return repairStateRefs(out, codeMask(out));
+}
+
+/**
+ * `Card(children, 2)` — Col and Row take gap as their second argument, but
+ * Card's positional order is `(children, variant?, gap?, padding?)`. The
+ * number lands on the `variant` enum and the parser reports
+ * `field "/variant" expects one of ["outline", "soft"] but got 2` (the debug
+ * panel lists one per Card, e.g. mapCard/howCard). Insert an explicit null
+ * variant so the number reaches `gap`; a second trailing number then reaches
+ * `padding`. Only a numeric literal in the variant slot is rewritten, so
+ * `Card(children, "soft")` and already-correct calls are left alone.
+ */
+function repairCardSpacing(src: string, mask: boolean[]): string {
+  const callRe = /\bCard\(/g;
+  let out = "";
+  let last = 0;
+  let match: RegExpExecArray | null;
+  while ((match = callRe.exec(src)) !== null) {
+    if (!mask[match.index]) continue;
+    const open = match.index + match[0].length - 1;
+    const call = callSpan(src, mask, open);
+    if (!call || call.args.length < 2) continue;
+    const variant = call.args[1]!.trim();
+    if (!/^-?\d+(?:\.\d+)?$/.test(variant)) continue;
+    const args = [call.args[0]!.trim(), "null", ...call.args.slice(1).map((arg) => arg.trim())];
+    out += src.slice(last, open + 1) + args.join(", ");
+    last = call.close;
+    callRe.lastIndex = call.close + 1;
+  }
+  return out + src.slice(last);
+}
+
+/**
+ * `@Plural($n, "行")` — the built-in Plural forms the plural as `word + "s"`,
+ * so a Chinese measure word renders "9 行s". CJK nouns and measure words do
+ * not inflect; when the singular word is a CJK literal and no explicit plural
+ * was supplied, pass the same literal as the plural form.
+ */
+function repairCjkPlural(src: string, mask: boolean[]): string {
+  const callRe = /@Plural\(/g;
+  const cjk = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+  let out = "";
+  let last = 0;
+  let match: RegExpExecArray | null;
+  while ((match = callRe.exec(src)) !== null) {
+    if (!mask[match.index]) continue;
+    const open = match.index + match[0].length - 1;
+    const call = callSpan(src, mask, open);
+    if (!call || call.args.length !== 2) continue;
+    const word = call.args[1]!.trim();
+    const literal = /^(["'])([\s\S]*)\1$/.exec(word);
+    if (!literal || !cjk.test(literal[2]!)) continue;
+    const args = [call.args[0]!.trim(), word, word];
+    out += src.slice(last, open + 1) + args.join(", ");
+    last = call.close;
+    callRe.lastIndex = call.close + 1;
+  }
+  return out + src.slice(last);
 }
 
 /**

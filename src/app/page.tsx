@@ -50,6 +50,7 @@ import { localChatStorage, SaveMessages } from "@/lib/chat-storage";
 import { AttachmentUserMessage } from "@/lib/components/attachment-user-message";
 import { RepairedAssistantMessage } from "@/lib/components/assistant-message";
 import { FileComposer } from "@/lib/components/file-composer";
+import { FolderThreadList } from "@/lib/components/sidebar/thread-folders";
 import { webUrl } from "@/lib/components/style";
 import { WorkingStatus } from "@/lib/components/working-status";
 import { LOCALE_OPTIONS, type MessageKey } from "@/lib/i18n";
@@ -981,6 +982,22 @@ export default function Home() {
           labels={labels}
           starters={starters}
         >
+          <AgentInterface.Sidebar>
+            <div className="openui-agent-sidebar-actions">
+              <AgentInterface.SidebarHeader />
+              <div className="openui-agent-sidebar-primary-actions">
+                <AgentInterface.NewChatButton />
+                <AgentInterface.HistoryButton />
+                <AgentInterface.ArtifactNav className="openui-agent-sidebar-artifact-nav" />
+              </div>
+            </div>
+            <AgentInterface.SidebarContent className="chat-folder-sidebar-content">
+              <FolderThreadList />
+            </AgentInterface.SidebarContent>
+            <AgentInterface.SidebarFooter>
+              <SettingsButton />
+            </AgentInterface.SidebarFooter>
+          </AgentInterface.Sidebar>
           <AgentInterface.ThreadHeader showChatTitle={false} />
           <AgentInterface.Welcome
             image={<img src={withBase("/shiro-woodworker.svg")} alt="" className="welcome-mascot" />}
@@ -994,9 +1011,6 @@ export default function Home() {
             <WorkingStatus />
             <FileComposer />
           </AgentInterface.Composer>
-          <AgentInterface.SidebarFooter>
-            <SettingsButton />
-          </AgentInterface.SidebarFooter>
           <AgentInterface.Route path="settings">
             <SettingsPage themePreference={preference} onThemePreferenceChange={setPreference} />
           </AgentInterface.Route>

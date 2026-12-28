@@ -129,4 +129,46 @@ describe("repairProgram", () => {
     const program = 'root = Text("C:\\\\Users\\\\me") + Math("x^2")';
     expect(repairProgram(program)).toBe(program);
   });
+
+  it("moves a numeric Card second argument into the gap slot", () => {
+    // Card's order is (children, variant?, gap?, padding?); Col/Row use gap
+    // second, so the model writes Card(children, 2) and 2 hits the variant enum.
+    expect(repairProgram("codeCard = Card([Row([Title(\"x\")])], 2)")).toBe(
+      "codeCard = Card([Row([Title(\"x\")])], null, 2)",
+    );
+    expect(repairProgram("root = Card([Title(\"x\")], 2, 8)")).toBe(
+      "root = Card([Title(\"x\")], null, 2, 8)",
+    );
+    const repaired = repairProgram("a = Card([1], 2)\nb = Card([3], 4)");
+    expect(repaired).toBe("a = Card([1], null, 2)\nb = Card([3], null, 4)");
+    expect(repairProgram(repaired)).toBe(repaired);
+  });
+
+  it("leaves valid Card variants and non-numeric second arguments alone", () => {
+    const program = [
+      'control = Card([Slider($n, 3, 12)], "soft")',
+      "plain = Card([Title(\"x\")])",
+      "gapped = Card([Title(\"x\")], null, 2)",
+      "flash = Flashcard([Title(\"x\")], 2)",
+    ].join("\n");
+    expect(repairProgram(program)).toBe(program);
+  });
+
+  it("does not rewrite Card-like calls or numbers inside strings", () => {
+    const program = 'x = "Card([a], 2)"\n// Card([b], 3)';
+    expect(repairProgram(program)).toBe(program);
+  });
+
+  it("supplies the unchanged plural form for CJK @Plural words", () => {
+    expect(repairProgram('Caption(@Plural($n, "行"))')).toBe('Caption(@Plural($n, "行", "行"))');
+    expect(repairProgram('Text(@Plural(3, "个苹果"))')).toBe('Text(@Plural(3, "个苹果", "个苹果"))');
+    // English words keep the built-in "word + s" behavior.
+    expect(repairProgram('Caption(@Plural($n, "row"))')).toBe('Caption(@Plural($n, "row"))');
+    // An explicit plural is respected.
+    expect(repairProgram('Caption(@Plural($n, "child", "children"))')).toBe(
+      'Caption(@Plural($n, "child", "children"))',
+    );
+    const repaired = repairProgram('Caption(@Plural($n, "行"))');
+    expect(repairProgram(repaired)).toBe(repaired);
+  });
 });

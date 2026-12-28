@@ -25,6 +25,8 @@ const BASE_SKIP = [
   ".openui-shell-thread-message-user",
   ".openui-agent-thread-message-user",
   ".openui-agent-thread-button-label",
+  // User-named folders (e.g. one literally called "History") must stay as typed.
+  ".chat-folder-user-text",
   ".openui-agent-history-menu__title",
   ".openui-agent-thread-header__title",
   ".openui-agent-thread-header__title-text",

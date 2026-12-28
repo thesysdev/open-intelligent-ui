@@ -112,7 +112,7 @@ LLM_MODEL=openai/gpt-6.1-sol
 - **照片。** `SearchImage` 先向 `/api/wiki` 请求与查询同名的 Wikipedia 条目的首图，再向 `/api/image-search` 请求标题匹配的 Wikipedia 与 Wikimedia Commons 结果。
 - **会话。** 会话和消息（包括用户在回答中输入或勾选的内容）保存在浏览器的 localStorage 中（`src/lib/chat-storage.tsx`），因此切换会话和重新加载后仍然保留。
 - **地图数据。** 街道几何来自 `/api/street-route`，该接口会校验输入并缓存公共 OSRM 演示服务器驾车路线的结果：是道路概览，而非步行或公交路线。当该服务不可用时，改为绘制一条带标签的直线连接。
-- **主题。** 回答的主题由组件库的 `ThemeProvider` 控制，每个页面将其设为浅色或深色模式。应用自身的组件（SearchImage、地图、教练和棋子）使用 `src/lib/components/theme.css` 中的 token，深色版本位于 `data-theme="dark"` 下。聊天外壳的样式在 `src/app/globals.css` 中。
+- **主题。** 回答的主题由组件库的 `ThemeProvider` 控制，每个页面将其设为浅色或深色模式。应用自身的组件（SearchImage、地图）使用 `src/lib/components/theme.css` 中的 token，深色版本位于 `data-theme="dark"` 下。聊天外壳的样式在 `src/app/globals.css` 中。
 
 ## 项目结构
 
@@ -142,7 +142,7 @@ LLM_MODEL=openai/gpt-6.1-sol
 
 运行 `npm install && npm run dev`，然后打开 http://localhost:3000/gallery。它不需要 API 密钥：每个示例和组件都由手写程序渲染，右上角可切换浅色和深色。也请在手机宽度下检查。
 
-- **组件** 来自 `@openuidev/intelligent-ui-library`，其样式也在该库中定义。应用自身的组件位于 `src/lib/components/`（`search-image.tsx`，由 `components.css` 提供样式，以及 `map/`），此外还有 `src/lib/coach/` 和 `src/lib/chess/` 中的教练与棋子组件。
+- **组件** 来自 `@openuidev/intelligent-ui-library`，其样式也在该库中定义。应用自身的组件位于 `src/lib/components/`（`search-image.tsx`，由 `components.css` 提供样式，以及 `map/`）。
 - **Token**（颜色、字体、圆角、间距）位于 `src/lib/components/theme.css`，深色版本位于 `[data-theme="dark"]` 下。回答外围的聊天外壳样式在 `src/app/globals.css` 中。
 - **`/gallery`** 是设计工作台：「Working tools」包含 16 个示例和两个仪表盘，「Components」中每个组件对应一个程序。
 
@@ -179,30 +179,3 @@ npm run bench -- --answers <dir>        # 重新检查并重新截图已保存�
 ## 许可证
 
 [MIT](LICENSE)
-
-## 皇室战争卡组教练（`/clash`）
-
-`/clash` 处的第二个聊天页面，用实时卡牌 UI 回答皇室战争问题：卡组保存在 `$deck` 变量中，点按即可替换备选卡，还有圣水计量条和每次换卡都会重新计算的卡组健康检查，无需再次调用模型。
-
-- 卡牌数据：`src/lib/coach/cards.ts`（手写的名称、圣水、稀有度、类型、角色表；可能落后于平衡性调整）。
-- 组件：`src/lib/coach/components.tsx` 中的 `GameCard`、`ElixirMeter`、`DeckSummary`。
-- 卡牌美术：`npm run cards:art` 将卡牌图片从 [RoyaleAPI/cr-api-assets](https://github.com/RoyaleAPI/cr-api-assets) 复制到 `public/cards/`（已加入 gitignore，属于 Supercell 同人内容）。Vercel 构建会先运行该命令（`vercel.json`），因此部署时无需提交美术资源也有图片可用。没有图片时，卡牌会回退为稀有度颜色和字母组合。
-- 函数：`@Elixir`、`@CardInfo`、`@DeckStats`、`@CardsWith`、`@SwapCard`。
-- 对战模拟：`DeckSim`（`src/lib/coach/sim.ts`）以固定种子模拟 150 场 3 分钟对局，分别对阵 8 种流派，包含圣水、循环的 4 张手牌以及应对各类威胁的卡牌选择经验规则，并与基准天梯卡组对比评分。每次换卡都会重新运行并显示变化。这只是简单模型，并非真实对局数据。
-- 可玩竞技场：`Arena` 内嵌 `public/arena/`（沙箱化 iframe），让用户可以用当前卡组与流派 AI 对战：塔、河流与桥梁、圣水、循环手牌、法术、建筑和出兵建筑，3 分钟加时赛。`public/arena/cards.js` 中的单位属性是近似值。每次换卡都会用新卡组重新开始。
-- 提示词：`src/lib/coach/prompt-options.ts`；API 路由 `src/app/api/clash/route.ts` 与 `/api/chat` 共用 `src/lib/chat-handler.ts`。
-- 提示词：编辑 `src/lib/coach/prompt-options.ts`；`src/generated/coach-system-prompt.txt` 是它生成的完整提示词，保留用于阅读和审阅变更（路由在运行时构建相同的提示词）。
-- 更改库或提示词之后：`npm run generate && npm run prompt`。
-
-同人制作的演示，与 Supercell 没有关联，也未获其认可。
-
-## 国际象棋教练（`/chess`）
-
-`/chess` 处的聊天页面，用可玩的棋盘回答国际象棋问题：对局是 `$moves` 变量中的着法列表，棋盘、记录表和局面检查在每次走子时重新计算，无需再次调用模型。
-
-- 棋盘模式：`view`（带箭头和高亮的棋图）、`free`（双方均可走子）、`computer`（执一方与内置小型引擎对弈，难度分简单、中等、困难）和 `line`（执一方走开局或残局题目的解答；棋盘会用另一方应对，拒绝错误的着法，并可给出提示）。
-- 规则：[chess.js](https://github.com/jhlywa/chess.js) 负责校验着法、将军、将杀和和棋。`src/lib/chess/position.ts` 中的引擎是一个简短的 alpha-beta 搜索（子力、棋子位置表、吃子和将军），适合陪练和提示，而非深度分析。
-- 组件：`src/lib/chess/components.tsx` 中的 `ChessBoard`、`MoveList`、`PositionSummary`、`EvalBar`、`ChessPiece`。棋子是 Unicode 字符，因此没有图片资源。
-- 函数：`@Fen`、`@Position`、`@LegalMoves`、`@PlayMove`、`@LineProgress`、`@BestMove`、`@Score`。
-- 提示词：编辑 `src/lib/chess/prompt-options.ts`（包含开局练习、陪练对局和残局题目三个示例）；`src/generated/chess-system-prompt.txt` 是它生成的完整提示词，保留用于阅读和审阅变更（路由在运行时构建相同的提示词）。API 路由为 `src/app/api/chess/route.ts`；`/preview?library=chess` 使用该库渲染程序。
-- 更改库或提示词之后：`npm run generate && npm run prompt`。

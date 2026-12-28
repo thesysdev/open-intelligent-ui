@@ -1,0 +1,9 @@
+root = Col([head, control, codeCard, previewCard, note])
+$n = 9
+head = Col([Title("99 乘法表（Java）", "xl"), Text("两层 for 循环打印下三角乘法表：外层控制行，内层只打印 j ≤ i 的项。", "md", "muted")], 2)
+control = Card([Slider($n, 3, 12, 1, "打印到几 × 几", "行")], "soft")
+code = "public class MultiplicationTable {\n    public static void main(String[] args) {\n        for (int i = 1; i <= " + $n + "; i++) {\n            for (int j = 1; j <= i; j++) {\n                System.out.print(j + \"x\" + i + \"=\" + (i * j) + \"\\t\");\n            }\n            System.out.println();\n        }\n    }\n}"
+codeCard = Card([Row([Label("MultiplicationTable.java"), Spacer(), Button("复制代码", @CopyToClipboard(code), "ghost", null, "sm", "copy")], 2), Code(code, "java"), Caption("文件名必须与 public class 同名，保存为 MultiplicationTable.java；\t 是制表符，用于对齐每一列。")], 2)
+rows = @Each(@Range(1, $n + 1), "i", Row(@Each(@Range(1, i + 1), "j", Box([Text(j + "×" + i + "=" + i * j, "sm", null, "medium", null, null, true)], null, null, 1, "surface", "md")), 1, "start", null, true))
+previewCard = Card([Row([Title("输出预览", "sm"), Spacer(), Caption(@Plural($n, "行"))], 2), Col(rows, 1)], 2)
+note = Row([Popover(Icon("info", "sm"), [Title("编译与运行", "sm"), Markdown("```bash\njavac MultiplicationTable.java\njava MultiplicationTable\n```"), Caption("需要 JDK 8 或更高版本；文字对齐也可以用 System.out.printf(\"%-8s\", ...) 替代 \\t。")])], 1, "start")
