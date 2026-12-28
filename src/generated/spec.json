@@ -220,6 +220,10 @@
     "MapMarker": {
       "signature": "MapMarker(label: string, lat: number, lng: number, category?: string, icon?: string)",
       "description": "A place on a Map; icon is one emoji, else the pin shows its number."
+    },
+    "Mermaid": {
+      "signature": "Mermaid(code: string)",
+      "description": "A Mermaid diagram drawn from its text: flowchart, sequenceDiagram, classDiagram, stateDiagram-v2, erDiagram, gantt, pie, mindmap, timeline or journey. Pass the complete diagram source in code, starting with the diagram type, using \\n for line breaks, e.g. \"flowchart LR\\n  A[Start] --> B{Ready?}\\n  B -->|yes| C[Done]\"."
     }
   },
   "componentGroups": [
@@ -735,6 +739,9 @@
       },
       "MapMarker": {
         "$ref": "#/$defs/MapMarker"
+      },
+      "Mermaid": {
+        "$ref": "#/$defs/Mermaid"
       }
     },
     "required": [
@@ -792,7 +799,8 @@
       "HtmlView",
       "SearchImage",
       "Map",
-      "MapMarker"
+      "MapMarker",
+      "Mermaid"
     ],
     "additionalProperties": false,
     "$defs": {
@@ -2718,6 +2726,19 @@
         ],
         "additionalProperties": false,
         "description": "A place on a Map; icon is one emoji, else the pin shows its number."
+      },
+      "Mermaid": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false,
+        "description": "A Mermaid diagram drawn from its text: flowchart, sequenceDiagram, classDiagram, stateDiagram-v2, erDiagram, gantt, pie, mindmap, timeline or journey. Pass the complete diagram source in code, starting with the diagram type, using \\n for line breaks, e.g. \"flowchart LR\\n  A[Start] --> B{Ready?}\\n  B -->|yes| C[Done]\"."
       }
     },
     "functions": {

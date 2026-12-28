@@ -224,6 +224,9 @@ const zh = {
   "map.routeStatus.loading": "街道路线加载中。",
   "map.overview": "路线概览",
   "map.tilesError": "地图瓦片暂时不可用，地点仍会显示。",
+  "mermaid.aria": "Mermaid 图表",
+  "mermaid.loading": "正在绘制图表…",
+  "mermaid.error": "无法绘制 Mermaid 图表，请检查语法。",
 } as const;
 
 export type MessageKey = keyof typeof zh;
@@ -440,6 +443,9 @@ const en: Record<MessageKey, string> = {
   "map.routeStatus.loading": "Street route loading.",
   "map.overview": "Route overview",
   "map.tilesError": "Map tiles are temporarily unavailable. The places are still shown.",
+  "mermaid.aria": "Mermaid diagram",
+  "mermaid.loading": "Drawing diagram…",
+  "mermaid.error": "Could not draw this Mermaid diagram. Check its syntax.",
 };
 
 const dictionaries: Record<Locale, Record<MessageKey, string>> = { zh, en };

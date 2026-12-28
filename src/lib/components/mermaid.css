@@ -1,0 +1,52 @@
+/* Mermaid diagrams. Colors come from theme.css, so light and dark both work. */
+.iui-mermaid {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 16px;
+  overflow-x: auto;
+  border: 1px solid var(--iui-border);
+  border-radius: var(--iui-radius-lg);
+  background: var(--iui-surface);
+}
+
+.iui-mermaid-diagram {
+  display: flex;
+  justify-content: center;
+}
+
+.iui-mermaid-diagram > svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.iui-mermaid-status {
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+  color: var(--iui-muted);
+  font-size: 12px;
+}
+
+.iui-mermaid-error {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.iui-mermaid-error__title {
+  margin: 0;
+  color: var(--iui-danger);
+  font-size: 12px;
+  font-weight: 560;
+}
+
+.iui-mermaid-error__code {
+  margin: 0;
+  overflow-x: auto;
+  color: var(--iui-muted);
+  font: 12px/1.5 var(--iui-mono);
+  white-space: pre-wrap;
+}

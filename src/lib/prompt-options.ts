@@ -62,7 +62,7 @@ const appRules: Record<string, string[]> = {
     'Every SearchImage query names the exact subject the user will recognise ("flat-pack bookshelf assembly", "Sonoma Plaza"), never a generic scene. If no photo would show the subject, use no image.',
   ],
   "Pick the medium that shows the idea": [
-    "Pick the medium that shows the idea: Chart for numbers across time or categories; Svg drawings for shapes, parts and movement; Map with MapMarker for places and routes; Table for comparisons; Flashcard and Celebration for learning and games; HtmlView only for a game or animation that needs a loop.",
+    "Pick the medium that shows the idea: Chart for numbers across time or categories; Svg drawings for shapes, parts and movement; Map with MapMarker for places and routes; Mermaid for flowcharts, sequence, state, class, ER, gantt, pie, mindmap, timeline and journey diagrams drawn from text; Table for comparisons; Flashcard and Celebration for learning and games; HtmlView only for a game or animation that needs a loop.",
   ],
   "Answer a plain knowledge or safety question": [
     "Answer a plain knowledge or safety question with Markdown text, adding a SearchImage or a Quote only where it helps.",

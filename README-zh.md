@@ -20,12 +20,12 @@ ChatGPT 的 Intelligent UI（左）与本项目（右）回答同一个请求。
 
 ## 演示包含的内容
 
-模型以流式方式输出 OpenUI Lang 1.0，应用通过一组由模型自行编排的基础组件原语（primitives）来渲染它：组件中不固定任何布局。这些原语和 `@functions` 来自 [`@openuidev/intelligent-ui-library`](https://www.npmjs.com/package/@openuidev/intelligent-ui-library) 组件库，`src/lib/library.ts` 通过 `library.extend` 扩展了它，加入只有本应用才具备的能力：`SearchImage`、带 `MapMarker` 的 `Map` 以及 `@CopyToClipboard`。这些组件带有浅色和深色两套 token（设计变量），但只有 `/gallery`（以及基准测试的 `/preview`）会切换到深色；聊天界面只有浅色：
+模型以流式方式输出 OpenUI Lang 1.0，应用通过一组由模型自行编排的基础组件原语（primitives）来渲染它：组件中不固定任何布局。这些原语和 `@functions` 来自 [`@openuidev/intelligent-ui-library`](https://www.npmjs.com/package/@openuidev/intelligent-ui-library) 组件库，`src/lib/library.ts` 通过 `library.extend` 扩展了它，加入只有本应用才具备的能力：`SearchImage`、带 `MapMarker` 的 `Map`、`Mermaid` 以及 `@CopyToClipboard`。这些组件带有浅色和深色两套 token（设计变量），但只有 `/gallery`（以及基准测试的 `/preview`）会切换到深色；聊天界面只有浅色：
 
 - **布局：** `Col`、`Row`、`Box`（背景、圆角、边框、尺寸、flex）、`Grid`、`Card`、`Carousel`（可滚动、带吸附效果的横行）、`Popover`、`Divider`、`Spacer`。
 - **文本：** `Title`、`Text`（支持行内 **粗体**、*斜体*、`code`、链接）、`Caption`、`Label`、`Badge`、`Link`、`List` 和 `ListItem`（项目符号、编号、时间线）、`Markdown`。
 - **输入：** `Button`、`IconButton`、`Pressable`、`Input`、`TextArea`、`Select`、`SegmentedControl`、`Slider`、`Checkbox`、`RadioGroup`、`DatePicker`、`Timer`（倒计时）、`Form`。每个输入组件的第一个参数就是它的值，通常是某个 `$变量`，供其他语句读取。
-- **媒体与数据：** `SearchImage`（应用为查询搜索到的照片，类似 ChatGPT 由服务端解析的图片）、`Image`（给定 URL）、`Icon`（lucide 图标名）、`Table`（单元格可以是组件）、`Chart`（柱状图、折线图、面积图、饼图、环形图、散点图）、带 `MapMarker` 的 `Map`（基于 [MapLibre GL](https://maplibre.org)，支持类别筛选、展开、街道路线）以及 `YouTube`。
+- **媒体与数据：** `SearchImage`（应用为查询搜索到的照片，类似 ChatGPT 由服务端解析的图片）、`Image`（给定 URL）、`Icon`（lucide 图标名）、`Table`（单元格可以是组件）、`Chart`（柱状图、折线图、面积图、饼图、环形图、散点图）、带 `MapMarker` 的 `Map`（基于 [MapLibre GL](https://maplibre.org)，支持类别筛选、展开、街道路线）、`Mermaid`（根据 Mermaid 文本绘制流程图、时序图、状态图等）以及 `YouTube`。
 - **更多文本与趣味效果：** `Text` 接受混合了字符串和行内组件的列表；`Quote`、`Code`（可复制）和 `Math`（KaTeX）；`Flashcard`（翻卡）和 `Celebration`（条件变为真时播放彩带）。
 - **绘图：** `Svg` 搭配 `G`、`Circle`、`Ellipse`、`Rect`、`Line`、`Path`、`Polyline`、`Polygon` 和 `SvgText`，其属性可接受表达式，因此状态可以驱动它们变化；`HtmlView` 会在沙箱化 iframe 中运行一个 HTML 页面（游戏、画布等）。
 
@@ -127,11 +127,11 @@ LLM_MODEL=openai/gpt-6.1-sol
 | `src/app/api/image-search/route.ts` | 供 `SearchImage` 使用的照片搜索：先匹配 Wikipedia 首图，再查 Wikimedia Commons，在服务端缓存。 |
 | `src/app/gallery/` | 仅开发环境可用的 `/gallery` 页面及其 OpenUI Lang 程序；`tool-programs.ts` 包含 16 个示例和仪表盘。 |
 | `src/app/preview/` | 仅开发环境可用的页面，渲染由脚本传入的一个程序，用于基准测试截图。 |
-| `src/lib/library.ts` | 应用的组件库：在 `@openuidev/intelligent-ui-library` 基础上扩展了 `SearchImage`、`Map`、`MapMarker` 和 `@CopyToClipboard`。 |
+| `src/lib/library.ts` | 应用的组件库：在 `@openuidev/intelligent-ui-library` 基础上扩展了 `SearchImage`、`Map`、`MapMarker`、`Mermaid` 和 `@CopyToClipboard`。 |
 | `src/lib/actions.ts` | `@CopyToClipboard` 动作及其处理函数。 |
 | `src/lib/demo-data.ts` | 供由 Query 驱动的仪表盘使用的演示数据工具（`get_orders`、`get_tickets`、`get_traffic`）：包括提供给提示词的规范说明和一个函数映射工具提供器。 |
 | `src/lib/prompt-options.ts` | 提示词选项：组件库的规则和示例，其中照片和地图规则已针对 `SearchImage` 和 `Map` 改写，另有一个带演示数据工具的仪表盘变体。 |
-| `src/lib/components/` | 应用自身的组件：`SearchImage`、`map/` 中的地图及其样式和 token。 |
+| `src/lib/components/` | 应用自身的组件：`SearchImage`、`map/` 中的地图、`Mermaid` 及其样式和 token。 |
 | `src/generated/spec.json` | 在系统提示词中发送给 Gateway 的库规范。更改组件 schema 后，用 `npm run generate` 重新生成。 |
 | `src/generated/system-prompt.txt` | 该库的完整系统提示词；`dashboard-system-prompt.txt` 额外加入了演示数据工具。用 `npm run prompt` 重新生成。 |
 | `scripts/bench/` | 基准测试：16 个示例提示词和 8 个仪表盘提示词，针对模型运行并检查；参见[基准测试](#基准测试)。 |
@@ -142,7 +142,7 @@ LLM_MODEL=openai/gpt-6.1-sol
 
 运行 `npm install && npm run dev`，然后打开 http://localhost:3000/gallery。它不需要 API 密钥：每个示例和组件都由手写程序渲染，右上角可切换浅色和深色。也请在手机宽度下检查。
 
-- **组件** 来自 `@openuidev/intelligent-ui-library`，其样式也在该库中定义。应用自身的组件位于 `src/lib/components/`（`search-image.tsx`，由 `components.css` 提供样式，以及 `map/`）。
+- **组件** 来自 `@openuidev/intelligent-ui-library`，其样式也在该库中定义。应用自身的组件位于 `src/lib/components/`（`search-image.tsx`，由 `components.css` 提供样式，`map/` 中的地图，以及 `mermaid.tsx`）。
 - **Token**（颜色、字体、圆角、间距）位于 `src/lib/components/theme.css`，深色版本位于 `[data-theme="dark"]` 下。回答外围的聊天外壳样式在 `src/app/globals.css` 中。
 - **`/gallery`** 是设计工作台：「Working tools」包含 16 个示例和两个仪表盘，「Components」中每个组件对应一个程序。
 

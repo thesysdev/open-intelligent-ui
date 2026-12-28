@@ -48,7 +48,7 @@ Open Intelligent UI 换了一种思路：
 - **绘图**：`Svg` 系列原语（`G`、`Circle`、`Rect`、`Line`、`Path`、`Polyline`、`Polygon`、`SvgText`），属性支持表达式，可以被状态驱动
 - **嵌入式页面**：`HtmlView`，在沙箱化 iframe 中运行一段 HTML，用来承载小游戏或 Canvas 应用
 
-其中大部分来自 `@openuidev/intelligent-ui-library`，本项目通过 `library.extend` 扩展了只有自己才有的能力：`SearchImage`、带 `MapMarker` 的 `Map`，以及 `@CopyToClipboard` 动作。
+其中大部分来自 `@openuidev/intelligent-ui-library`，本项目通过 `library.extend` 扩展了只有自己才有的能力：`SearchImage`、带 `MapMarker` 的 `Map`、`Mermaid` 图表，以及 `@CopyToClipboard` 动作。
 
 ### 2. 59 个通用 `@functions`，让界面自己算
 
@@ -82,6 +82,7 @@ Slider($price, 0, 100)
 
 - **`SearchImage`**：为查询词寻找照片。优先使用你在设置中配置的自定义图片搜索 API；没有配置时，依次尝试中国地区搜索引擎（百度、360、必应中国），再回退到 Wikipedia / Wikimedia Commons。所有请求都在服务端完成，带超时和短期缓存。
 - **`Map` + `MapMarker`**：基于 [MapLibre GL](https://maplibre.org) 的地图，支持类别筛选、展开和街道路线。
+- **`Mermaid`**：本地 Mermaid 组件，把模型给出的 Mermaid 文本绘制成流程图、时序图、状态图、甘特图等，样式随明暗主题切换。
 - **`/api/street-route`**：向公共 OSRM 演示服务器请求驾车路线几何，服务端校验输入并缓存；服务不可用时退化为带标签的直线连接。
 
 ### 5. 模型接入非常灵活
@@ -202,10 +203,10 @@ Slider($price, 0, 100)
 | `src/app/page.tsx` | 主聊天页与设置页 |
 | `src/app/api/chat/route.ts` | 聊天端点 |
 | `src/lib/chat-handler.ts` | 两种后端（Gateway / 直连）的统一处理 |
-| `src/lib/library.ts` | 应用组件库：扩展 `SearchImage`、`Map`、`MapMarker`、`@CopyToClipboard` |
+| `src/lib/library.ts` | 应用组件库：扩展 `SearchImage`、`Map`、`MapMarker`、`Mermaid`、`@CopyToClipboard` |
 | `src/lib/prompt-options.ts` | 教模型写出可用界面的规则与示例 |
 | `src/lib/image-search-service.ts` | 图片搜索：自定义 API → 国内引擎 → 国际来源 |
-| `src/lib/components/` | 应用自有组件：搜索图片、地图、文件输入框等 |
+| `src/lib/components/` | 应用自有组件：搜索图片、地图、Mermaid 图表、文件输入框等 |
 | `src/app/gallery/` | 仅开发环境可用的设计工作台 |
 | `src/generated/` | 由 CLI 生成的库规范和系统提示词 |
 | `scripts/bench/` | 基准测试脚本 |
