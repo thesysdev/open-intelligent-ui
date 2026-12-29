@@ -1,6 +1,7 @@
 "use client";
 
 import { useThread, useThreadList, type AssistantMessage } from "@openuidev/react-headless";
+import { MarkDownRenderer } from "@openuidev/react-ui";
 import { createStreamingParser } from "@openuidev/lang-core";
 import {
   BuiltinActionType,
@@ -98,12 +99,26 @@ export function RepairedAssistantMessage({
 
   // Strip the marker lines, separate any persisted page state, and repair the
   // program once it is complete (not while it is still arriving token by token).
-  const { content, context, attributes } = useMemo(() => {
-    if (!message.content) return { content: null, context: null, attributes: {} };
-    const parsed = readMessage(message.content, isStreaming);
-    const content = isStreaming ? parsed.content : repairProgram(parsed.content);
-    return { content, context: parsed.context, attributes: parsed.attributes };
-  }, [message.content, isStreaming]);
+  // A finished answer that is not OpenUI Lang (the model sometimes replies with
+  // plain prose) would leave the Renderer with nothing to draw; `parsed` is false
+  // then so the answer is shown as markdown instead of a blank area.
+  const schema = useMemo(() => library.toJSONSchema(), [library]);
+  const { content, context, attributes, parsed } = useMemo(() => {
+    if (!message.content) return { content: null, context: null, attributes: {}, parsed: true };
+    const result = readMessage(message.content, isStreaming);
+    const content = isStreaming ? result.content : repairProgram(result.content);
+    let parsed = true;
+    if (!isStreaming && content) {
+      try {
+        const program = createStreamingParser(schema, library.root).set(content, true);
+        parsed =
+          (program.meta?.statementCount ?? 0) > 0 && (program.root != null || program.rootExpression != null);
+      } catch {
+        parsed = false;
+      }
+    }
+    return { content, context: result.context, attributes: result.attributes, parsed };
+  }, [message.content, isStreaming, schema, library.root]);
 
   const initialState = useMemo(() => {
     let state: Record<string, unknown> | undefined;
@@ -164,15 +179,22 @@ export function RepairedAssistantMessage({
       <div className="openui-shell-thread-message-assistant__content">
         {showThought && thought ? <ThinkingBlock thought={thought} live={isStreaming} /> : null}
         {content ? (
-          <Renderer
-            response={content}
-            library={library}
-            isStreaming={isStreaming}
-            onAction={handleAction}
-            onStateUpdate={handleStateUpdate}
-            onError={reportRendererErrors}
-            initialState={initialState}
-          />
+          parsed ? (
+            <Renderer
+              response={content}
+              library={library}
+              isStreaming={isStreaming}
+              onAction={handleAction}
+              onStateUpdate={handleStateUpdate}
+              onError={reportRendererErrors}
+              initialState={initialState}
+            />
+          ) : (
+            <MarkDownRenderer
+              textMarkdown={content}
+              className="openui-agent-thread-message-assistant__text"
+            />
+          )
         ) : null}
       </div>
     </div>

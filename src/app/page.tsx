@@ -1,4 +1,5 @@
 "use client";
+import "@/lib/crypto-polyfill";
 import "@/lib/devtools";
 import "@/lib/components/math-inline";
 import "@openuidev/react-ui/styles/index.css";
