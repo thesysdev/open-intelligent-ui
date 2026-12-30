@@ -2,6 +2,7 @@
 
 import { useThread, useThreadList, type ChatStorage, type Message, type Thread } from "@openuidev/react-ui";
 import { useEffect } from "react";
+import { extractUserContent } from "@/lib/attachments";
 
 // Threads and their messages in the browser's localStorage, so a conversation
 // survives switching threads and reloading the page. Assistant messages keep
@@ -46,16 +47,27 @@ function write(key: string, value: unknown) {
 }
 
 const titleOf = (message: Message) => {
-  const text = typeof message.content === "string" ? message.content : "";
+  const text = extractUserContent(message.content).text;
   return text.replace(/\s+/g, " ").trim().slice(0, 60) || "New chat";
 };
 
-export function localChatStorage(prefix = "oiu"): ChatStorage {
+/** Local storage plus the hook the patched headless store uses to persist
+ * answers that finish while their thread is in the background. */
+export type LocalChatStorage = ChatStorage & {
+  thread: ChatStorage["thread"] & {
+    saveMessages(threadId: string, messages: Message[]): void;
+  };
+};
+
+export function localChatStorage(prefix = "oiu"): LocalChatStorage {
   deleteOlderChats(prefix);
   const THREADS = threadsKey(prefix);
   const messagesKey = messagesKeyFor(prefix);
   return {
     thread: {
+      saveMessages(threadId, messages) {
+        write(messagesKey(threadId), messages);
+      },
       async listThreads() {
         return { threads: read<Thread[]>(THREADS, []) };
       },

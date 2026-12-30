@@ -51,6 +51,11 @@ quiz = $q < 4 ? Card([Row([Caption("Question " + ($q + 1) + " of 4"), Spacer(), 
 const primitives = `root = Col([Title("New primitives", "lg"), Text(["Text can mix ", Badge("inline", "purple"), " components, ", Icon("sparkles", "sm"), " icons and ", Math("\\\\sqrt{2}", true), " math."]), Carousel([SearchImage("Golden Gate Bridge", 1.4), SearchImage("Alcatraz Island", 1.4), SearchImage("Painted Ladies", 1.4), SearchImage("Lombard Street", 1.4)], 220), Row([Text("Inflation adjusts nominal GDP"), Popover(Icon("info", "sm", "muted"), [Text("**Real GDP** removes price changes, so it measures output.", "sm"), Link("Read more", "https://www.bea.gov")])], 2), Quote("Simplicity is the ultimate sophistication.", "Leonardo da Vinci"), Math("\\\\bar{x} \\\\sim \\\\mathcal{N}\\\\left(\\\\mu, \\\\frac{\\\\sigma^2}{n}\\\\right)"), Code("const total = items.reduce((sum, i) => sum + i.price, 0)", "javascript"), RadioGroup($size, ["S", "M", "L", "XL"], "Size", "pills"), Chart("scatter", [{car: "Civic", hp: 158, mpg: 36}, {car: "Model 3", hp: 271, mpg: 132}, {car: "F-150", hp: 400, mpg: 20}, {car: "Prius", hp: 194, mpg: 57}, {car: "Mustang", hp: 480, mpg: 19}], "hp", ["mpg"]), Grid([Flashcard("Bonjour", "Hello"), Flashcard("Merci", "Thank you")], 2, 160, 3), YouTube("dQw4w9WgXcQ", "A music video")])
 $size = "M"`;
 
+const diagrams = `root = Col([Title("Mermaid diagrams", "lg"), intro, flow, seq])
+intro = Text("Mermaid turns plain text into flowcharts, sequence diagrams and more, drawn locally.")
+flow = Mermaid("flowchart LR\\n  A[Idea] --> B{Useful?}\\n  B -->|yes| C[Build]\\n  B -->|no| D[Drop]")
+seq = Mermaid("sequenceDiagram\\n  Alice->>Bob: Hello Bob\\n  Bob-->>Alice: Hi Alice")`;
+
 export const compositionPrograms: Program[] = [
   {
     id: "web-analytics",
@@ -75,5 +80,11 @@ export const compositionPrograms: Program[] = [
     title: "New primitives",
     note: "Text with inline components, Carousel, Popover, Quote, Math, Code, RadioGroup pills, a scatter Chart, Flashcard and YouTube.",
     code: primitives,
+  },
+  {
+    id: "mermaid",
+    title: "Mermaid diagrams",
+    note: "Flowchart and sequence diagrams drawn from Mermaid text, themed with the page.",
+    code: diagrams,
   },
 ];

@@ -1,0 +1,64 @@
+/* ===== Inline and block math (KaTeX) inside prose ===== */
+
+.oiu-math {
+  font-variation-settings: normal;
+  color: var(--openui-text-neutral-primary, inherit);
+}
+
+.oiu-math--inline {
+  display: inline-block;
+  vertical-align: baseline;
+  max-width: 100%;
+}
+
+.oiu-math--inline .katex {
+  font-size: 1.08em;
+}
+
+.oiu-math--block {
+  display: block;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: hidden;
+  margin: 10px 0;
+  padding: 2px 0;
+  scrollbar-width: thin;
+}
+
+.oiu-math--block .katex-display {
+  margin: 0;
+}
+
+.oiu-math--block .katex {
+  font-size: 1.12em;
+}
+
+/* Shown when a formula cannot be parsed, so something readable stays on screen. */
+.oiu-math--raw {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+
+/* Inline markdown tokens rendered by our replacement for iui's inline(). */
+.oiu-inline-code {
+  box-sizing: border-box;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+}
+
+.oiu-inline-strong {
+  font-weight: 640;
+}
+
+.oiu-inline-link {
+  color: var(--openui-text-brand, #2563eb);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}

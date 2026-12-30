@@ -21,21 +21,20 @@ async function getJson(url: string): Promise<Record<string, unknown>> {
 const urls = (value: unknown) => (Array.isArray(value) ? value.flatMap((u) => (webUrl(u) ? [u as string] : [])) : []);
 
 /**
- * Photo URLs for a query: the Wikipedia article with that exact title first
- * (/api/wiki: right for a named place, dish or product), then a Wikipedia and
- * Commons search (/api/image-search). Failures are retried next time.
+ * Photo URLs for a query from /api/image-search: the configured custom API,
+ * else China-region engines, else Wikipedia / Wikimedia. Failures are retried
+ * next time.
  */
 function searchImages(query: string): Promise<string[]> {
   let request = searches.get(query);
   if (!request) {
-    request = Promise.all([
-      getJson(withBase(`/api/wiki?title=${encodeURIComponent(query)}`)).catch((): Record<string, unknown> => ({})),
-      getJson(withBase(`/api/image-search?q=${encodeURIComponent(query)}`)).catch((): Record<string, unknown> => ({})),
-    ]).then(([wiki, found]) => {
-      const all = [...urls(wiki.photos), ...urls(found.images)];
-      if (!all.length) searches.delete(query);
-      return [...new Set(all)];
-    });
+    request = getJson(withBase(`/api/image-search?q=${encodeURIComponent(query)}`))
+      .catch((): Record<string, unknown> => ({}))
+      .then((found) => {
+        const all = urls(found.images);
+        if (!all.length) searches.delete(query);
+        return [...new Set(all)];
+      });
     if (searches.size > 200) searches.delete(searches.keys().next().value!);
     searches.set(query, request);
   }

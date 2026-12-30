@@ -38,6 +38,13 @@ weekly = Card([Title("Revenue by week", "sm"), Chart("line", @Bucket(rows, "date
 byRegion = Card([Title("By region", "sm"), Chart("donut", @GroupBy(orders.rows, "region", "amount"), "key", ["value"])])
 top = Table(["Product", "Revenue"], @Each(@Top(@GroupBy(rows, "product", "amount"), "value", 5), "p", [p.key, @Format(p.value, "currency")]))`;
 
+/** A formula-heavy answer: every formula is a Math component, none is plain text. */
+export const exampleMath = `root = Col([title, intro, formula, result])
+title = Title("曲线下的面积", "lg")
+intro = Text(["计算抛物线 ", Math("y = x^2", true), " 在区间 ", Math("[0, b]", true), " 上的面积。"])
+formula = Math("\\\\int_0^b x^2 \\\\, dx = \\\\left[\\\\frac{x^3}{3}\\\\right]_0^b = \\\\frac{b^3}{3}")
+result = Text(["当 ", Math("b = 2", true), " 时，面积正好是 ", Math("\\\\frac{8}{3} \\\\approx 2.667", true), "。"])`;
+
 /**
  * The library's rules, with the ones about photos, places and media rewritten for
  * this app's SearchImage and Map. Each rule is found by its opening words, so a
@@ -55,7 +62,7 @@ const appRules: Record<string, string[]> = {
     'Every SearchImage query names the exact subject the user will recognise ("flat-pack bookshelf assembly", "Sonoma Plaza"), never a generic scene. If no photo would show the subject, use no image.',
   ],
   "Pick the medium that shows the idea": [
-    "Pick the medium that shows the idea: Chart for numbers across time or categories; Svg drawings for shapes, parts and movement; Map with MapMarker for places and routes; Table for comparisons; Flashcard and Celebration for learning and games; HtmlView only for a game or animation that needs a loop.",
+    "Pick the medium that shows the idea: Chart for numbers across time or categories; Svg drawings for shapes, parts and movement; Map with MapMarker for places and routes; Mermaid for flowcharts, sequence, state, class, ER, gantt, pie, mindmap, timeline and journey diagrams drawn from text; Table for comparisons; Flashcard and Celebration for learning and games; HtmlView only for a game or animation that needs a loop.",
   ],
   "Answer a plain knowledge or safety question": [
     "Answer a plain knowledge or safety question with Markdown text, adding a SearchImage or a Quote only where it helps.",
@@ -76,6 +83,23 @@ function withAppRules(base: readonly string[]): string[] {
 
 const rules = withAppRules(additionalRules);
 
+// Mistakes the model has made writing pages for this app: array functions called
+// with loose arguments and $state variables referenced without their prefix.
+// Both fail silently at runtime (the call returns 0 or null), so say them plainly;
+// program-repair.ts also patches stored messages that already contain them.
+const functionRules = [
+  "Array functions take ONE array argument: write @Min([a, b]), @Max([a, b]), @Count(items), @Sum(nums) — never @Min(a, b) or @Count(a, b); the loose form returns 0.",
+  "A $variable keeps its $ prefix everywhere it is used: after `$tiles = [...]` write $tiles[i], never tiles[i]. A bare name is a different, undefined statement and evaluates to null.",
+  "Card's positional arguments are Card(children, variant?, gap?, padding?): its second argument is the variant enum \"outline\" or \"soft\", never a number. For spacing write Card(children, null, 2) — the third argument is gap and the optional fourth is padding. Col and Row take gap as their second argument, but Card does not, so Card([...], 2) is invalid.",
+  "CJK nouns and measure words have no plural form: for Chinese/Japanese/Korean pass the same word as the explicit plural, e.g. @Plural($n, \"行\", \"行\"); the two-argument @Plural($n, \"行\") appends \"s\" and renders \"9 行s\".",
+];
+
+// Math written as plain text (x², b³, ∫₀^b) renders in mixed fallback fonts and
+// looks broken; the Math component typesets LaTeX with KaTeX.
+const mathRules = [
+  'Show every formula with the Math component, never as plain text: Math("\\\\int_0^b x^2 \\\\, dx = \\\\frac{b^3}{3}") for a display formula, and Text(["公式：", Math("\\\\int_0^b x^2 \\\\, dx = \\\\frac{b^3}{3}", true), "。"]) to put an inline formula in a sentence. Inside Math the argument is LaTeX with doubled backslashes (\\\\frac, \\\\int, \\\\sqrt, x^2, x_1); never approximate formulas with Unicode super/subscripts or carets like x², b³, ∫₀^b or x^2 in Text, Title, Caption or Markdown.',
+];
+
 // The library's step-by-step example: a drawing for each step, driven by $step.
 const stepsExample = examples.find((e) => e.startsWith("Example 3: Step-by-step"));
 if (!stepsExample) throw new Error("Library example not found: Example 3: Step-by-step");
@@ -84,11 +108,12 @@ export const exampleSteps = stepsExample.slice(stepsExample.indexOf("root ="));
 /** The chat prompt: no tools, $variables and functions. */
 export const promptOptions: PromptOptions = {
   bindings: true,
-  additionalRules: rules,
+  additionalRules: [...rules, ...functionRules, ...mathRules],
   examples: [
     `Example 1: A guest stepper that rescales a shopping list, with a checklist and a copy button:\n\n${exampleShoppingList}`,
     `Example 2: A composed trip answer: photos, facts, day rows and a short form:\n\n${exampleTrip}`,
     stepsExample,
+    `Worked example (math): an answer with typeset formulas:\n\n${exampleMath}`,
   ],
 };
 
@@ -99,6 +124,8 @@ export const dashboardPromptOptions: PromptOptions = {
   toolExamples: [`Example 4: A live dashboard over Query rows:\n\n${exampleDashboard}`],
   additionalRules: [
     ...rules,
+    ...functionRules,
+    ...mathRules,
     "Fetch rows with Query and compute every number, group and series from them with @Sum, @Count, @GroupBy, @Bucket, @Top, @Stats and @Change. A filter is a $variable (from this library's Select or SegmentedControl) applied with @Filter; select dates and ranges with @Between, since @Filter's < and > compare numbers only.",
   ],
 };

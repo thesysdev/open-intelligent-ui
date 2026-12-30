@@ -4,6 +4,8 @@
 
 **[Try the live demo](https://www.openui.com/demo/intelligent-ui)**
 
+**[简体中文](./README-zh.md)**
+
 In ChatGPT's Intelligent UI, a request such as "plan a day in San Francisco" returns an interactive answer (a map, photographs and an editable itinerary) rather than text. This repository reproduces that experience with open-source components, so that the same kind of interface can be built, modified and shipped inside any application.
 
 [OpenUI](https://github.com/thesysdev/openui) is an open standard for Generative UI.
@@ -18,12 +20,12 @@ ChatGPT's Intelligent UI (left) and this project (right) answering the same requ
 
 ## What's in the demo
 
-The model streams OpenUI Lang 1.0, and the app renders it with a library of primitives the model arranges itself: no layout is fixed in the components. The primitives and `@functions` come from the [`@openuidev/intelligent-ui-library`](https://www.npmjs.com/package/@openuidev/intelligent-ui-library) component library, and `src/lib/library.ts` extends it (`library.extend`) with what only this app can do: `SearchImage`, `Map` with `MapMarker`, and `@CopyToClipboard`. The components have light and dark tokens, but only `/gallery` (and the benchmark's `/preview`) switch to dark; the chat is light only:
+The model streams OpenUI Lang 1.0, and the app renders it with a library of primitives the model arranges itself: no layout is fixed in the components. The primitives and `@functions` come from the [`@openuidev/intelligent-ui-library`](https://www.npmjs.com/package/@openuidev/intelligent-ui-library) component library, and `src/lib/library.ts` extends it (`library.extend`) with what only this app can do: `SearchImage`, `Map` with `MapMarker`, `Mermaid`, and `@CopyToClipboard`. The components have light and dark tokens, but only `/gallery` (and the benchmark's `/preview`) switch to dark; the chat is light only:
 
 - **Layout:** `Col`, `Row`, `Box` (background, radius, border, sizes, flex), `Grid`, `Card`, `Carousel` (a scrolling, snapping row), `Popover`, `Divider`, `Spacer`.
 - **Text:** `Title`, `Text` (inline **bold**, *italic*, `code`, links), `Caption`, `Label`, `Badge`, `Link`, `List` and `ListItem` (bullets, numbers, a timeline), `Markdown`.
 - **Inputs:** `Button`, `IconButton`, `Pressable`, `Input`, `TextArea`, `Select`, `SegmentedControl`, `Slider`, `Checkbox`, `RadioGroup`, `DatePicker`, `Timer` (a countdown), `Form`. Each input's first argument is its value, usually a `$variable` other statements read.
-- **Media and data:** `SearchImage` (a photo the app finds for a query, like ChatGPT's server-resolved images), `Image` (a given URL), `Icon` (lucide names), `Table` (cells may be components), `Chart` (bar, line, area, pie, donut, scatter), `Map` with `MapMarker` ([MapLibre GL](https://maplibre.org), category filter, expansion, a street route), and `YouTube`.
+- **Media and data:** `SearchImage` (a photo the app finds for a query, like ChatGPT's server-resolved images), `Image` (a given URL), `Icon` (lucide names), `Table` (cells may be components), `Chart` (bar, line, area, pie, donut, scatter), `Map` with `MapMarker` ([MapLibre GL](https://maplibre.org), category filter, expansion, a street route), `Mermaid` (flowcharts, sequence, state and other diagrams drawn from Mermaid text), and `YouTube`.
 - **More text and play:** `Text` takes a list mixing strings and inline components; `Quote`, `Code` (with copy) and `Math` (KaTeX); `Flashcard` (flips) and `Celebration` (confetti when a condition turns true).
 - **Drawing:** `Svg` with `G`, `Circle`, `Ellipse`, `Rect`, `Line`, `Path`, `Polyline`, `Polygon` and `SvgText`, whose attributes take expressions so state can move them; `HtmlView` runs an HTML page (a game, a canvas) in a sandboxed iframe.
 
@@ -110,7 +112,7 @@ What changes with a local model:
 - **Photos.** `SearchImage` asks `/api/wiki` for the lead photo of the Wikipedia article titled like the query, then `/api/image-search` for Wikipedia and Wikimedia Commons results whose titles match it.
 - **Threads.** Threads and messages, including what the user typed or ticked in an answer, are kept in the browser's localStorage (`src/lib/chat-storage.tsx`), so they survive switching threads and reloading.
 - **Map data.** Street geometry comes from `/api/street-route`, which validates input and caches results from the public OSRM demo server's driving profile: a road overview, not walking or transit directions. When it's unavailable, a labelled direct connection is drawn instead.
-- **Theme.** Answers are themed by the component library's `ThemeProvider`, which each page sets to its light or dark mode. The app's own components (SearchImage, the map, the coach and chess pieces) use the tokens in `src/lib/components/theme.css`, with a dark set under `data-theme="dark"`. The chat shell is styled in `src/app/globals.css`.
+- **Theme.** Answers are themed by the component library's `ThemeProvider`, which each page sets to its light or dark mode. The app's own components (SearchImage and the map) use the tokens in `src/lib/components/theme.css`, with a dark set under `data-theme="dark"`. The chat shell is styled in `src/app/globals.css`.
 
 ## Project structure
 
@@ -125,11 +127,11 @@ What changes with a local model:
 | `src/app/api/image-search/route.ts` | Photo search for `SearchImage`: matching Wikipedia lead images, then Wikimedia Commons, cached on the server. |
 | `src/app/gallery/` | The dev-only `/gallery` page and its OpenUI Lang programs; `tool-programs.ts` holds the 16 examples and the dashboards. |
 | `src/app/preview/` | A dev-only page that renders one program handed in by a script, for the benchmark's screenshots. |
-| `src/lib/library.ts` | The app's component library: `@openuidev/intelligent-ui-library` extended with `SearchImage`, `Map`, `MapMarker` and `@CopyToClipboard`. |
+| `src/lib/library.ts` | The app's component library: `@openuidev/intelligent-ui-library` extended with `SearchImage`, `Map`, `MapMarker`, `Mermaid` and `@CopyToClipboard`. |
 | `src/lib/actions.ts` | The `@CopyToClipboard` action and its handler. |
 | `src/lib/demo-data.ts` | Demo data tools (`get_orders`, `get_tickets`, `get_traffic`) for Query-backed dashboards: their specs for the prompt and a function-map tool provider. |
 | `src/lib/prompt-options.ts` | The prompt options: the component library's rules and examples, with the photo and map rules rewritten for `SearchImage` and `Map`, and a dashboard variant with the demo data tools. |
-| `src/lib/components/` | The app's own components: `SearchImage`, the map in `map/`, and their styles and tokens. |
+| `src/lib/components/` | The app's own components: `SearchImage`, the map in `map/`, `Mermaid`, and their styles and tokens. |
 | `src/generated/spec.json` | Library spec sent to Gateway in the system prompt. Regenerate with `npm run generate` after changing a component schema. |
 | `src/generated/system-prompt.txt` | The full system prompt for the library; `dashboard-system-prompt.txt` adds the demo data tools. Regenerate with `npm run prompt`. |
 | `scripts/bench/` | The benchmark: 16 example prompts and 8 dashboard prompts, run against a model and checked; see [Benchmark](#benchmark). |
@@ -140,7 +142,7 @@ What changes with a local model:
 
 `npm install && npm run dev`, then open http://localhost:3000/gallery. It needs no API key: every example and component renders from hand-written programs, with Light and Dark at the top right. Check phone width too.
 
-- **Components** come from `@openuidev/intelligent-ui-library`, styled there. The app's own are in `src/lib/components/` (`search-image.tsx`, styled by `components.css`, and `map/`), plus the coach and chess pieces in `src/lib/coach/` and `src/lib/chess/`.
+- **Components** come from `@openuidev/intelligent-ui-library`, styled there. The app's own are in `src/lib/components/` (`search-image.tsx`, styled by `components.css`, `map/`, and `mermaid.tsx`).
 - **Tokens** (colors, type, radii, spacing) are in `src/lib/components/theme.css`, with the dark set under `[data-theme="dark"]`. The chat shell around answers is styled in `src/app/globals.css`.
 - **`/gallery`** is the design surface: "Working tools" holds the 16 examples and two dashboards, "Components" one program per component.
 
@@ -174,33 +176,14 @@ npm run bench -- --answers <dir>        # re-check and re-shoot saved <id>.oui a
 
 Results go to `bench-out/<model>-<time>/`: `answers/`, `shots/`, `report.json` and `report.md`. Other options: `--only id,id`, `--kind tool|dashboard`, `--widths`, `--no-shots`, `--concurrency`, `--temperature`, `--max-tokens`, `--app`.
 
+## Security / deployment boundary
+
+This app has **no built-in user authentication** and is intended for `localhost` or a trusted LAN. `hasAllowedOrigin` only rejects cross-origin browser calls; any device that can reach the port can use the app.
+
+- Settings secrets (the model API key and the custom image-search API key) are stored server-side in `~/.openui-intelligent-ui/*.json` with mode `0600`.
+- Those keys are **write-only through the API**: `GET /api/model-config` and `GET /api/image-search-config` return a masked hint only (e.g. `••••d9d8`), never the raw key. Leaving the key field blank on save preserves the stored key; typing a new one replaces it.
+- Do **not** port-forward or expose the dev/start server directly to the public internet. If you need public access, put it behind an auth layer (reverse-proxy Basic Auth, Cloudflare Access, a VPN) and terminate HTTPS there.
+
 ## License
 
 [MIT](LICENSE)
-
-## Clash Royale deck coach (`/clash`)
-
-A second chat at `/clash` that answers Clash Royale questions with live card UI: decks held in a `$deck` variable, tap-to-swap benches, an elixir meter and deck health checks that recompute on every swap without another model call.
-
-- Card data: `src/lib/coach/cards.ts` (hand-written table of names, elixir, rarity, type, roles; may lag balance changes).
-- Components: `GameCard`, `ElixirMeter`, `DeckSummary` in `src/lib/coach/components.tsx`.
-- Card art: `npm run cards:art` copies card images from [RoyaleAPI/cr-api-assets](https://github.com/RoyaleAPI/cr-api-assets) into `public/cards/` (gitignored, Supercell fan content). Vercel builds run it first (`vercel.json`), so deployments have the art without it being committed. Without them, tiles fall back to rarity colors and monograms.
-- Functions: `@Elixir`, `@CardInfo`, `@DeckStats`, `@CardsWith`, `@SwapCard`.
-- Battle sim: `DeckSim` (`src/lib/coach/sim.ts`) plays 150 seeded 3-minute matches against each of 8 archetypes, with elixir, a cycling 4-card hand and rules of thumb for which cards answer which threats, scored against a baseline ladder deck. It reruns on every swap and shows what changed. A toy model, not real match data.
-- Playable arena: `Arena` embeds `public/arena/` (a sandboxed iframe) so the user can battle the current deck against an archetype AI: towers, river and bridges, elixir, a cycling hand, spells, buildings and spawners, 3 minutes plus overtime. Unit stats in `public/arena/cards.js` are approximate. Restarts with the new deck on every swap.
-- Prompt: `src/lib/coach/prompt-options.ts`; API route `src/app/api/clash/route.ts` shares `src/lib/chat-handler.ts` with `/api/chat`.
-- Prompt: edit `src/lib/coach/prompt-options.ts`; `src/generated/coach-system-prompt.txt` is the full prompt it produces, kept for reading and reviewing changes (the route builds the same prompt at runtime).
-- After changing the library or prompt: `npm run generate && npm run prompt`.
-
-Fan-made demo, not affiliated with or endorsed by Supercell.
-
-## Chess coach (`/chess`)
-
-A chat at `/chess` that answers chess questions with a playable board: the game is a list of moves in a `$moves` variable, and the board, score sheet and position checks recompute on every move without another model call.
-
-- Board modes: `view` (a diagram with arrows and highlights), `free` (move both sides), `computer` (play one side against a small built-in engine at easy, medium or hard) and `line` (play one side of an opening or puzzle solution; the board answers with the other side, rejects wrong moves and can show a hint).
-- Rules: [chess.js](https://github.com/jhlywa/chess.js) checks moves, check, mate and draws. The engine in `src/lib/chess/position.ts` is a short alpha-beta search (material, piece-square tables, captures and checks), good for sparring and hints, not deep analysis.
-- Components: `ChessBoard`, `MoveList`, `PositionSummary`, `EvalBar`, `ChessPiece` in `src/lib/chess/components.tsx`. Pieces are Unicode glyphs, so there are no image assets.
-- Functions: `@Fen`, `@Position`, `@LegalMoves`, `@PlayMove`, `@LineProgress`, `@BestMove`, `@Score`.
-- Prompt: edit `src/lib/chess/prompt-options.ts` (an opening trainer, a sparring game and a puzzle as worked examples); `src/generated/chess-system-prompt.txt` is the full prompt it produces, kept for reading and reviewing changes (the route builds the same prompt at runtime). API route `src/app/api/chess/route.ts`; `/preview?library=chess` renders a program with this library.
-- After changing the library or prompt: `npm run generate && npm run prompt`.

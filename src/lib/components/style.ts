@@ -1,4 +1,4 @@
-// Helpers for the app's own components (SearchImage, the map, the coach and chess pieces).
+// Helpers for the app's own components (SearchImage, the map).
 // Everything else renders with @openuidev/intelligent-ui-library.
 import { tagSchemaId } from "@openuidev/react-lang";
 import { z } from "zod/v4";

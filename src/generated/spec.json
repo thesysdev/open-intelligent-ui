@@ -220,6 +220,10 @@
     "MapMarker": {
       "signature": "MapMarker(label: string, lat: number, lng: number, category?: string, icon?: string)",
       "description": "A place on a Map; icon is one emoji, else the pin shows its number."
+    },
+    "Mermaid": {
+      "signature": "Mermaid(code: string)",
+      "description": "A Mermaid diagram drawn from its text: flowchart, sequenceDiagram, classDiagram, stateDiagram-v2, erDiagram, gantt, pie, mindmap, timeline or journey. Pass the complete diagram source in code, starting with the diagram type, using \\n for line breaks, e.g. \"flowchart LR\\n  A[Start] --> B{Ready?}\\n  B -->|yes| C[Done]\"."
     }
   },
   "componentGroups": [
@@ -551,6 +555,14 @@
     "Stats": {
       "signature": "Stats(values: number[]) → {count: number, min: number, max: number, mean: number, median: number, stdev: number}",
       "description": "Summary of numbers, all zeros for an empty list"
+    },
+    "Len": {
+      "signature": "Len(value: any[] | string) → number",
+      "description": "Number of items in a list or characters in text (same as @Count for lists)"
+    },
+    "SecondLast": {
+      "signature": "SecondLast(list: any[]) → any",
+      "description": "The item before the last one in a list; null when the list has fewer than 2 items"
     }
   },
   "actions": {
@@ -727,6 +739,9 @@
       },
       "MapMarker": {
         "$ref": "#/$defs/MapMarker"
+      },
+      "Mermaid": {
+        "$ref": "#/$defs/Mermaid"
       }
     },
     "required": [
@@ -784,7 +799,8 @@
       "HtmlView",
       "SearchImage",
       "Map",
-      "MapMarker"
+      "MapMarker",
+      "Mermaid"
     ],
     "additionalProperties": false,
     "$defs": {
@@ -2710,6 +2726,19 @@
         ],
         "additionalProperties": false,
         "description": "A place on a Map; icon is one emoji, else the pin shows its number."
+      },
+      "Mermaid": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false,
+        "description": "A Mermaid diagram drawn from its text: flowchart, sequenceDiagram, classDiagram, stateDiagram-v2, erDiagram, gantt, pie, mindmap, timeline or journey. Pass the complete diagram source in code, starting with the diagram type, using \\n for line breaks, e.g. \"flowchart LR\\n  A[Start] --> B{Ready?}\\n  B -->|yes| C[Done]\"."
       }
     },
     "functions": {
@@ -4296,6 +4325,49 @@
           ],
           "additionalProperties": false
         }
+      },
+      "Len": {
+        "description": "Number of items in a list or characters in text (same as @Count for lists)",
+        "params": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {}
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "returns": {
+          "type": "number"
+        }
+      },
+      "SecondLast": {
+        "description": "The item before the last one in a list; null when the list has fewer than 2 items",
+        "params": {
+          "type": "object",
+          "properties": {
+            "list": {
+              "type": "array",
+              "items": {}
+            }
+          },
+          "required": [
+            "list"
+          ],
+          "additionalProperties": false
+        },
+        "returns": {}
       }
     },
     "actions": {
