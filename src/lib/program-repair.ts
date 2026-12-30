@@ -44,12 +44,15 @@ interface CallSpan {
   /** Index of the matching closing parenthesis. */
   close: number;
   args: string[];
+  /** Absolute index where each argument's raw text starts (mirrors `args`). */
+  argStarts: number[];
 }
 
 /** Finds a call's argument span starting at its opening parenthesis. */
 function callSpan(src: string, mask: boolean[], open: number): CallSpan | null {
   let depth = 0;
   const args: string[] = [];
+  const argStarts: number[] = [];
   let argStart = open + 1;
   for (let i = open; i < src.length; i++) {
     if (!mask[i]) continue;
@@ -61,10 +64,12 @@ function callSpan(src: string, mask: boolean[], open: number): CallSpan | null {
       if (depth === 0) {
         if (char !== ")") return null;
         args.push(src.slice(argStart, i));
-        return { open, close: i, args };
+        argStarts.push(argStart);
+        return { open, close: i, args, argStarts };
       }
     } else if (char === "," && depth === 1) {
       args.push(src.slice(argStart, i));
+      argStarts.push(argStart);
       argStart = i + 1;
     }
   }
@@ -174,6 +179,7 @@ export function repairProgram(program: string): string {
   let out = program;
   out = repairCardSpacing(out, codeMask(out));
   out = repairSegmentedControl(out, codeMask(out));
+  out = repairColorProps(out, codeMask(out));
   out = repairColumnAggregates(out, codeMask(out));
   out = repairArrayCalls(out, codeMask(out));
   out = repairCjkPlural(out, codeMask(out));
@@ -362,4 +368,61 @@ function repairSegmentedControl(src: string, mask: boolean[]): string {
     callRe.lastIndex = call.close + 1;
   }
   return out + src.slice(last);
+}
+
+/**
+ * Positional index of the `color?: Color` prop in each component that types
+ * it as a free string (the shared `Color` token/CSS-color schema). Badge and
+ * Button type `color` as a string enum, where a number reports a different
+ * message (`expects one of [...]`), so they are intentionally absent.
+ */
+const COLOR_SLOT: Record<string, number> = {
+  Caption: 1, // Caption(text, color?)
+  Icon: 2, // Icon(name, size?, color?)
+  Title: 2, // Title(text, size?, color?)
+  Text: 2, // Text(text, size?, color?, weight?, …)
+};
+
+const NUMERIC_LITERAL = /^-?\d+(?:\.\d+)?$/;
+
+/**
+ * `Title("Total", "lg", 2)` — the model sometimes puts a number in a color
+ * slot (a palette index, or a size/weight value shifted one position). Color
+ * is a named token or a CSS string, so the parser reports
+ * `field "/color" expects string but got number` and drops the prop. Replace
+ * just that literal with `null`, the explicit "skip this optional slot"
+ * value, which keeps later positional arguments (such as Text's weight) in
+ * place. Valid string colors, variables and numbers in other slots are left
+ * alone. Edits are collected against the original source and applied
+ * back-to-front, so nested calls are visited as well.
+ */
+function repairColorProps(src: string, mask: boolean[]): string {
+  const callRe = /\b(Caption|Icon|Title|Text)\(/g;
+  const edits: { start: number; end: number }[] = [];
+  let match: RegExpExecArray | null;
+  while ((match = callRe.exec(src)) !== null) {
+    const nameStart = match.index;
+    if (!mask[nameStart]) continue;
+    // Skip a `.Text(` method call or a longer identifier such as RichText(.
+    if (isIdentChar(src[nameStart - 1]) || src[nameStart - 1] === ".") continue;
+    const name = match[1]!;
+    const open = nameStart + match[0].length - 1;
+    const call = callSpan(src, mask, open);
+    if (!call) continue;
+    const slot = COLOR_SLOT[name]!;
+    const raw = call.args[slot];
+    const argStart = call.argStarts[slot];
+    if (raw === undefined || argStart === undefined) continue;
+    const trimmed = raw.trim();
+    if (!NUMERIC_LITERAL.test(trimmed)) continue;
+    const leading = /^\s*/.exec(raw)![0].length;
+    const start = argStart + leading;
+    edits.push({ start, end: start + trimmed.length });
+  }
+  if (edits.length === 0) return src;
+  let out = src;
+  for (const edit of edits.sort((a, b) => b.start - a.start)) {
+    out = out.slice(0, edit.start) + "null" + out.slice(edit.end);
+  }
+  return out;
 }

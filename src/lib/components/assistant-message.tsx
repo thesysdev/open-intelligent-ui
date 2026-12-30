@@ -70,7 +70,14 @@ function reportRendererErrors(errors: OpenUIError[]) {
   if (errors.length === 0) return;
   console.warn(
     `[openui] Rendered with ${errors.length} issue${errors.length === 1 ? "" : "s"}:\n` +
-      errors.map((error) => `  - ${error.source}/${error.code}: ${error.message}`).join("\n"),
+      errors
+        .map((error) => {
+          // The message already carries the JSON pointer (`field "/color"`);
+          // prefix the component when available so the offending call is obvious.
+          const owner = error.component ? `[${error.component}${error.path ? ` ${error.path}` : ""}] ` : "";
+          return `  - ${error.source}/${error.code}: ${owner}${error.message}`;
+        })
+        .join("\n"),
   );
 }
 

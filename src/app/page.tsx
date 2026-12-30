@@ -158,7 +158,7 @@ const AssistantMessage: AssistantMessageComponent = ({ message }) => (
 );
 
 // Pinned to the bottom of the sidebar. SidebarItem handles the collapsed rail
-// (icon only, with a tooltip) and closing the drawer on mobile.
+// (仅图标，带工具提示) 并在移动设备上关闭抽屉。
 function SettingsButton() {
   const { t } = useLocale();
   return (

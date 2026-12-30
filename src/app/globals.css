@@ -666,6 +666,18 @@ strong {
   gap: var(--openui-space-xs, 4px);
 }
 
+/* Mobile sidebar drawer: the package floats its New Chat button at the bottom
+   of the drawer, where it sat on top of the Settings footer. Lift it above the
+   footer and end the thread list above the button, so a long list scrolls
+   clear of the button instead of sliding underneath it. */
+.openui-agent-container--mobile .openui-agent-new-chat-floating-button {
+  bottom: calc(var(--openui-space-l, 18px) + 32px + var(--openui-space-s, 8px));
+}
+
+.openui-agent-container--mobile .openui-agent-sidebar-content.chat-folder-sidebar-content {
+  padding-bottom: calc(40px + var(--openui-space-s, 8px));
+}
+
 .chat-folder-toolbar {
   display: flex;
   flex: none;
